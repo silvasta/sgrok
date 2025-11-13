@@ -1,0 +1,22 @@
+[project]
+name = "sgrok"
+version = "0.2.0"
+description = "cli tool that handles grok api calls including data management"
+readme = "README.md"
+authors = [{ name = "silvan", email = "silvasta3@gmail.com" }]
+requires-python = ">=3.13"
+dependencies = [
+  "dotenv>=0.9.9",
+  "pick>=2.4.0",
+  "rich>=14.1.0",
+  "toml>=0.10.2",
+  "typer>=0.19.2",
+  "xai-sdk>=1.2.0",
+]
+
+[project.scripts]
+sgrok = "sgrok:main"
+
+[build-system]
+requires = ["uv_build>=0.9.1,<0.10.0"]
+build-backend = "uv_build"
