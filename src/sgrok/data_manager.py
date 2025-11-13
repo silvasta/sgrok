@@ -1,5 +1,4 @@
 import base64
-import os
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
@@ -9,17 +8,18 @@ from rich.console import Console
 import toml
 
 from pick import pick
-
-console = Console()
-print = console.print
+from .utils import print
 
 
 load_dotenv()
 
 
 class sRole(str, Enum):
-    # TODO: glob from folder, set default in config, flag for change
     # REMOVE: useless class/enum sRole
+    # HACK: role handeling
+    # - base roles in:
+    # - ~/.local/share/sgrok/{usage|system-role}
+    # + local roles in local folder
     IMG = "image-creator.txt"
     M2E = "math-phd-engineer.txt"
     SSE = "structured-senior-engineer.txt"
@@ -43,9 +43,14 @@ class sRole(str, Enum):
 
 
 class ConfigManager:
+    # WARN: config management
+    # - ~/.config/sgrok/config.toml
+    # - ~/.local/share/sgrok/{(usage)|system-role}
+    # - env??
+    # - ~/.local/state/sgrok/{usage|full_response}
     config_path: Path = Path("config.toml")
 
-    # Load a TOML file
+    # WARN: initialize ConfigManager or not?
     @staticmethod
     def load_config(config_path=None) -> dict:
         if config_path is None:
@@ -67,7 +72,8 @@ class ConfigManager:
 
 
 class DataManager:
-    # TODO: merge all possible config to ConfigManager
+    # WARN: initialize DataManager or not?
+    # TODO: merge all possible config from ConfigManager
     # use DataManager as API and to combine data concat paths
     config: dict = ConfigManager.load_config()
     timestamp: str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -83,7 +89,7 @@ class DataManager:
     rotated_prompt: Path = conversation / f"{timestamp}_prompt.md"
     # response
     content_file_path: Path = conversation / f"{timestamp}_response.md"
-    # WARN: save as json??
+    # WARN: save response to proper path
     full_respones_path: Path = conversation / f"{timestamp}_full_response.json"
     # image
     image_output_path: Path = conversation / f"{timestamp}_image.jpg"
@@ -91,6 +97,7 @@ class DataManager:
     usage_path: Path = Path("usage")
 
     # HACK: use function to find project root, absolute paths
+    # - search from execution path, find local config
 
     def get_content_file_path(role: str):
         content_name: str = f"{DataManager.timestamp}_response_{role}.md"
@@ -108,8 +115,13 @@ class DataManager:
         create conversation folder with timestamp and empty prompt
         set the new conversation as default
         """
+        # HACK: create folder for
+        # - prompt-chain only?
+        # - any prompt?
+        # - mixed? when needed
         timestamp: str = datetime.now().strftime("%y%m%d")
         new_conversation: str = f"{timestamp}-{conversation_name}"
+        # TODO: create_folder seperate
         folder: Path = DataManager.conversation_root / new_conversation
         if folder.exists():
             print("project folder already exists!", style="red")
@@ -126,6 +138,7 @@ class DataManager:
 
     @staticmethod
     def set_conversation(conversation_name: str):
+        # REMOVE: set conversation, check comment in cli.py
         DataManager.conversation_name = conversation_name
         DataManager.conversation = DataManager.conversation_root / conversation_name
         DataManager.config["conversation"]["name"] = conversation_name
@@ -136,16 +149,18 @@ class DataManager:
         """
         Show all conversation to pick the new that will be set
         """
+        # MOVE: adapt picker for new purpose
         # TODO: sort somehow, maybe remove timestamp for display?
         conversations = [c.stem for c in DataManager.conversation_root.glob("*")]
         title = "Choose a conversation that will be set:"
+        # TODO: check pick, what can it do else?
         option, index = pick(conversations, title)
         print(f"You chose {option}")
-
         return option
 
     @staticmethod
     def read_system_role(role: sRole) -> str:
+        # TODO: adapt to new setup
         role_file_name: Path = DataManager.roles_path / role.file_name()
         with open(role_file_name) as f:
             text = f.read()
@@ -153,6 +168,7 @@ class DataManager:
 
     @staticmethod
     def read_prompt() -> str:
+        # TODO: adapt to new setup
         promp_file_name: Path = DataManager.promp_file_name
         print("prompt path:", style="blue")
         print(promp_file_name)
@@ -192,6 +208,7 @@ class DataManager:
 
         image_data = base64.b64decode(base64_string)
         # Write bytes to image file
+        # FIX: error while saving...
         with open(output_path, "wb") as image_file:
             image_file.write(image_data)
         print("image decoded", style="green")

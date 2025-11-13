@@ -1,22 +1,18 @@
-import json
 import os
-from datetime import datetime
 from enum import Enum
 from pathlib import Path
 
 from dotenv import load_dotenv
-from rich.console import Console
 from xai_sdk import Client
 from xai_sdk.chat import Response, image, system, user
 from xai_sdk.sync.chat import Chat
 
 from .data_manager import DataManager, sRole
-
-console = Console()
-print = console.print
+from .utils import print
 
 
 class Groks(str, Enum):
+    # HACK: 1 class per grok?
     G1_CF = "grok-code-fast-1"
     G2_I = "grok-2-image-1212"
     G3 = "grok-3"
@@ -46,6 +42,8 @@ class sGrok:
     model: Groks
     role: sRole
 
+    # HACK: make it useable from python shell
+    # WARN: remove role
     def __init__(self, model: Groks, role: sRole, timeout: int = 3600):
         self.load_client(timeout)
         self.model = model
@@ -75,12 +73,6 @@ class sGrok:
         print(role.file_name())
         self.chat.append(system(role_description))
 
-    # def load_conversation(self):
-    #     # TODO: select conversation during run
-    #     self.conversation = Paths.conversation
-    #     # for p in Paths.conversation_path.iterdir():
-    #     #     print(p.stem)
-
     def load_prompt(self):
         prompt: str = DataManager.read_prompt()
         print("prompt:", style="blue")
@@ -104,6 +96,7 @@ class sGrok:
         print(self.response.usage)
 
     def create_image(self):
+        # TODO: image/text combinatins
         self.response = self.client.image.sample(  # ty:ignore
             image_format="base64",
             model=Groks.G2_I.api_name(),
@@ -115,6 +108,7 @@ class sGrok:
     def process_response(self):
         print("results written to:", style="cyan")
         # MOVE: I/O to datamanger?
+        # - only call functions from here
 
         # content
         content_file_path: Path = DataManager.get_content_file_path(self.role.name)

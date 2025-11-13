@@ -1,10 +1,7 @@
 from .data_manager import DataManager, sRole
 from collections import defaultdict
 
-from rich.console import Console
-
-console = Console()
-print = console.print
+from .utils import print
 
 
 def load_all_usage() -> dict:
@@ -12,7 +9,7 @@ def load_all_usage() -> dict:
     loads all usage.txt and reads all values
     count and prints them and returns sorted dict
     """
-    # TODO: use polar to process and store? maybe parquet
+    # NOTE: use polar to process and store? maybe parquet
     result = defaultdict(int)
     # load and count each category
     for i, file in enumerate(DataManager.usage_path.glob("*")):
@@ -39,7 +36,7 @@ def load_all_usage() -> dict:
 
 
 def total_token():
-    # TODO: model needs to be there! and price per token per model
+    # NOTE: model needs to be there! and price per token per model
     tokens = load_all_usage()
     for key, val in tokens.items():
         print(key, end=": ", style="yellow")
@@ -47,7 +44,7 @@ def total_token():
 
 
 def calculate_single(usage_name: str):
-    # WARN: combine with load_all_usage and splitt!
+    # NOTE: combine with load_all_usage and splitt!
     usage: defaultdict[str, int] = defaultdict(int)
     file = DataManager.usage_path / usage_name
     with open(file) as f:
@@ -58,26 +55,29 @@ def calculate_single(usage_name: str):
         value = int(parts[1].strip())
         usage[key] += value
     print(usage)
-
     # TODO: de-concenate string, or new concept
+    # - data manager file management
+    # - create name and also backwards
     cut_string = usage_name.split("_")
     conversation = cut_string[0]
     model = "_".join(cut_string[1:-2])
     date, time = cut_string[-2], cut_string[-1]
 
     possible_tags = [
-        # TODO: find other parameters!
+        # TODO: token name process
+        # - missing?
+        # - assert prompt (text + image) token
         "total_tokens",
         "prompt_text_tokens",
         "prompt_tokens",
         "completion_tokens",
         "reasoning_tokens",
         "cached_prompt_text_tokens",
-        # TODO: assert prompt (text + image) token
     ]
     total_token: int = usage["total_tokens"]
 
     match model:
+        # HACK: model classes, implement this there
         case "G4":
             tags: dict = {
                 "cached_prompt_text_tokens": 0.75 - 3,
@@ -133,7 +133,7 @@ def calculate_single(usage_name: str):
 
     print(f"{cost=}")
     print(f"{tokens=}")
-    # WARN: return something?
+    # NOTE: return something?
 
 
 def calculate_model_token(tags: dict[str, float], usage: dict[str, int]):
