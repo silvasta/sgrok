@@ -1,4 +1,6 @@
 import base64
+from pathlib import Path
+from loguru import logger
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
@@ -43,22 +45,32 @@ class sRole(str, Enum):
 
 
 class ConfigManager:
-    # WARN: config management
-    # - ~/.config/sgrok/config.toml
-    # - ~/.local/share/sgrok/{(usage)|system-role}
-    # - env??
-    # - ~/.local/state/sgrok/{usage|full_response}
-    config_path: Path = Path("config.toml")
+    # Q: where to load ConfigManager?
+    # - initialize ConfigManager or not?
+    # - singleton? how?
+    # - create default config at install, how?
+    # create paths by initialization?
 
-    # WARN: initialize ConfigManager or not?
-    @staticmethod
-    def load_config(config_path=None) -> dict:
+    default_config_path: Path = Path(__file__).parent / "default-files/config.toml"
+    # config values
+    dot_env_path: Path
+    main_config_path: Path
+    local_config_path: Path
+    # data storage
+    default_role_path: Path
+    default_usage_path: Path
+    default_full_response_path: Path
+
+    @classmethod
+    def load_config(cls, config_path=None) -> dict:
+        # TODO: separate default config loading and other loading
         if config_path is None:
-            config_path = ConfigManager.config_path
-        print("read config from:")
+            config_path = cls.default_config_path
+        print("read config from: ", end=" ")
         print(config_path, style="green")
         with open(config_path, "r") as f:
             config = toml.load(f)
+        logger.info(f"config loaded from: {config_path}")
         return config
 
     @staticmethod
@@ -75,26 +87,26 @@ class DataManager:
     # WARN: initialize DataManager or not?
     # TODO: merge all possible config from ConfigManager
     # use DataManager as API and to combine data concat paths
-    config: dict = ConfigManager.load_config()
+    # config: dict = ConfigManager.load_config()
     timestamp: str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     # folders to load and store data:
     roles_path: Path = Path("system-role")
     # conversation
     conversation_root: Path = Path("conversations")
-    conversation_name: str = config["conversation"]["name"]  # ty:ignore
-    conversation: Path = conversation_root / conversation_name
-    # prompt
-    promt_name: str = "prompt.md"
-    promp_file_name: Path = conversation / promt_name
-    rotated_prompt: Path = conversation / f"{timestamp}_prompt.md"
-    # response
-    content_file_path: Path = conversation / f"{timestamp}_response.md"
-    # WARN: save response to proper path
-    full_respones_path: Path = conversation / f"{timestamp}_full_response.json"
-    # image
-    image_output_path: Path = conversation / f"{timestamp}_image.jpg"
-    # usage
-    usage_path: Path = Path("usage")
+    # conversation_name: str = config["conversation"]["name"]  # ty:ignore
+    # conversation: Path = conversation_root / conversation_name
+    # # prompt
+    # promt_name: str = "prompt.md"
+    # promp_file_name: Path = conversation / promt_name
+    # rotated_prompt: Path = conversation / f"{timestamp}_prompt.md"
+    # # response
+    # content_file_path: Path = conversation / f"{timestamp}_response.md"
+    # # WARN: save response to proper path
+    # full_respones_path: Path = conversation / f"{timestamp}_full_response.json"
+    # # image
+    # image_output_path: Path = conversation / f"{timestamp}_image.jpg"
+    # # usage
+    # usage_path: Path = Path("usage")
 
     # HACK: use function to find project root, absolute paths
     # - search from execution path, find local config

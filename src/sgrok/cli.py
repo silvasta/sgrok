@@ -120,10 +120,7 @@ def test_image():
 @app.command()
 def test_config():
     # TODO: config testing but heavier
-    config = DataManager.config
-    config["conversation"]["name"] = "251026-images"
-    print(config)
-    ConfigManager.write_config(config)
+    print(ConfigManager.default_config_path)
 
 
 @app.command()
@@ -138,14 +135,3 @@ def set():
     DataManager.set_conversation(conversation)
     print("set conversation to:")
     print(DataManager.conversation, style="cyan")
-
-
-@app.command()
-def test_path():
-    # REMOVE: no longer needed
-    model = Groks.G3
-    role = sRole.SSE
-    content_file_path: Path = DataManager.get_content_file_path(role.name)
-    print(content_file_path)
-    usage_file_path: Path = DataManager.get_usage_file_path(model.name)
-    print(usage_file_path)
