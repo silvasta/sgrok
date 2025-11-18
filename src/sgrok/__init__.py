@@ -4,9 +4,6 @@ from .cli import app
 
 
 # NEXT: make it run again
-# - setup ConfigManager
-# - path handling
-# - fix role
 # - fix model
 # - fix sGrok
 # - use id for multi conversation

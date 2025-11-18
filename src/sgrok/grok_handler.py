@@ -7,7 +7,7 @@ from xai_sdk import Client
 from xai_sdk.chat import Response, image, system, user
 from xai_sdk.sync.chat import Chat
 
-from .data_manager import DataManager, sRole
+from .data_manager import DataManager
 from .utils import print
 
 

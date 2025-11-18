@@ -2,7 +2,8 @@ from pathlib import Path
 
 import typer
 
-from .data_manager import ConfigManager, DataManager, sRole
+from .data_manager import DataManager
+from .config_manager import ConfigManager
 from .grok_handler import Groks, sGrok
 from .usage import calculate_single, total_token
 from .utils import print
@@ -54,52 +55,52 @@ def usage():
     calculate_single(usage_name)
 
 
-@app.command()
-def text(model: Groks = Groks.G4_FR, role: sRole = sRole.SSE):
-    """
-    Send and receive text prompt and response
-    """
-    typer.echo("Loading model...")
-    grok = sGrok(model=model, role=role)
-    print("last check before deployment", style="red")
-    command: str = input("type 'ok' to launch: ")
-    if command == "ok":
-        grok.rotate_prompt()
-        grok.fire()
-        grok.process_response()
-        calculate_single(DataManager.get_usage_name(model.name))
-    else:
-        print("see you when prompt and command chain is ready!", style="cyan")
+# @app.command()
+# def text(model: Groks = Groks.G4_FR, role: sRole = sRole.SSE):
+#     """
+#     Send and receive text prompt and response
+#     """
+#     typer.echo("Loading model...")
+#     grok = sGrok(model=model, role=role)
+#     print("last check before deployment", style="red")
+#     command: str = input("type 'ok' to launch: ")
+#     if command == "ok":
+#         grok.rotate_prompt()
+#         grok.fire()
+#         grok.process_response()
+#         calculate_single(DataManager.get_usage_name(model.name))
+#     else:
+#         print("see you when prompt and command chain is ready!", style="cyan")
 
 
-@app.command()
-def image(input_image_path: Path, model: Groks = Groks.G2_I, role: sRole = sRole.IMG):
-    """
-    Image Input/Output
-    """
-    # TODO: image processing
-    # - img2img
-    # - txt2img
-    # - img2txt
-    # - adapt/remove role
-    # - which groks? select something
-    typer.echo("Loading model for image creation...")
-    grok = sGrok(model=model, role=role)
-    # image_path = Path("/home/silvan/PolyBox/Pictures/square/kolloseo.jpg")
-    input_image = input_image_path
-    grok.add_image_to_prompt(input_image)
-    # MOVE: common parts to grok_handler
-    print("last check before deployment", style="red")
-    command: str = input("type 'ok' to launch: ")
-    if command == "ok":
-        # grok.create_image()
-        grok.rotate_prompt()
-        grok.fire()
-        print(grok.response)
-        grok.process_response()
-        DataManager.decode_image(grok.response.image)  # ty:ignore
-    else:
-        print("see you when prompt and command chain is ready!", style="cyan")
+# @app.command()
+# def image(input_image_path: Path, model: Groks = Groks.G2_I, role: sRole = sRole.IMG):
+#     """
+#     Image Input/Output
+#     """
+#     # TODO: image processing
+#     # - img2img
+#     # - txt2img
+#     # - img2txt
+#     # - adapt/remove role
+#     # - which groks? select something
+#     typer.echo("Loading model for image creation...")
+#     grok = sGrok(model=model, role=role)
+#     # image_path = Path("/home/silvan/PolyBox/Pictures/square/kolloseo.jpg")
+#     input_image = input_image_path
+#     grok.add_image_to_prompt(input_image)
+#     # MOVE: common parts to grok_handler
+#     print("last check before deployment", style="red")
+#     command: str = input("type 'ok' to launch: ")
+#     if command == "ok":
+#         # grok.create_image()
+#         grok.rotate_prompt()
+#         grok.fire()
+#         print(grok.response)
+#         grok.process_response()
+#         DataManager.decode_image(grok.response.image)  # ty:ignore
+#     else:
+#         print("see you when prompt and command chain is ready!", style="cyan")
 
 
 @app.command()
@@ -117,10 +118,9 @@ def test_image():
     DataManager.decode_image(image_string)
 
 
-@app.command()
-def test_config():
-    # TODO: config testing but heavier
-    print(ConfigManager.default_config_path)
+@app.command("t")
+def test():
+    DataManager.pick_from_folder(Path.cwd())
 
 
 @app.command()

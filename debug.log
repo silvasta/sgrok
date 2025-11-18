@@ -1,3 +1,53 @@
 2025-11-14 18:28:37.978 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
 2025-11-14 18:28:45.680 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
 2025-11-14 18:32:07.356 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 21:33:28.045 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 21:44:47.878 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 21:45:01.408 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 21:45:11.140 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 21:46:43.189 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 21:47:56.737 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 22:32:40.460 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 22:32:40.467 | INFO     | sgrok.config_manager:load_config:60 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 22:33:15.051 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 22:33:15.061 | INFO     | sgrok.config_manager:load_config:60 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 22:39:36.269 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 22:39:36.278 | INFO     | sgrok.config_manager:load_config:49 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 22:42:24.919 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 22:42:24.926 | INFO     | sgrok.config_manager:load_config:51 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 22:42:59.378 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 22:42:59.387 | INFO     | sgrok.config_manager:load_config:51 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 22:43:14.775 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 22:43:14.782 | INFO     | sgrok.config_manager:load_config:51 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 22:44:54.445 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 22:44:54.454 | INFO     | sgrok.config_manager:load_config:51 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 22:45:17.298 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 22:45:17.305 | INFO     | sgrok.config_manager:load_config:51 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 22:46:39.686 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 22:46:39.694 | INFO     | sgrok.config_manager:load_config:52 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 23:02:07.581 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 23:02:07.588 | INFO     | sgrok.config_manager:load_config:57 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 23:02:07.588 | ERROR    | sgrok.config_manager:__init__:43 - no .env file found at location: ~/.config/sgrok/.env
+2025-11-18 23:04:49.472 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 23:04:49.479 | INFO     | sgrok.config_manager:load_config:57 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 23:04:49.479 | ERROR    | sgrok.config_manager:__init__:43 - no .env file found at location: ~/.config/sgrok/.env
+2025-11-18 23:08:33.453 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 23:08:33.460 | INFO     | sgrok.config_manager:load_config:63 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 23:08:33.460 | ERROR    | sgrok.config_manager:__init__:44 - no .env file found at location: ~/.config/sgrok/.env
+2025-11-18 23:08:46.014 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 23:08:46.022 | INFO     | sgrok.config_manager:load_config:63 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 23:09:38.070 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 23:09:38.077 | INFO     | sgrok.config_manager:load_config:63 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 23:14:28.086 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 23:14:28.094 | INFO     | sgrok.config_manager:load_config:64 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 23:14:28.094 | ERROR    | sgrok.config_manager:__init__:45 - no .env file found at location: ~/.config/sgrok/.env
+2025-11-18 23:16:14.559 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 23:16:14.566 | INFO     | sgrok.config_manager:load_config:64 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 23:22:36.528 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 23:22:36.538 | INFO     | sgrok.config_manager:load_config:68 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 23:23:08.167 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 23:23:08.175 | INFO     | sgrok.config_manager:load_config:67 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-18 23:25:54.123 | DEBUG    | sgrok:<module>:26 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-18 23:25:54.130 | INFO     | sgrok.config_manager:load_config:68 - config loaded from: /home/silvan/PolyBox/Grok/code/src/sgrok/default-files/config.toml
+2025-11-19 00:03:46.148 | DEBUG    | sgrok:<module>:25 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py
+2025-11-19 00:05:33.469 | DEBUG    | sgrok:<module>:25 - loaded logger from: /home/silvan/PolyBox/Grok/code/src/sgrok/__init__.py

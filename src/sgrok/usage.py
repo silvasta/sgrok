@@ -1,4 +1,4 @@
-from .data_manager import DataManager, sRole
+from .data_manager import DataManager
 from collections import defaultdict
 
 from .utils import print
