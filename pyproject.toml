@@ -9,6 +9,7 @@ dependencies = [
   "dotenv>=0.9.9",
   "loguru>=0.7.3",
   "pick>=2.4.0",
+  "protobuf>=6.33.1",
   "rich>=14.1.0",
   "toml>=0.10.2",
   "typer>=0.19.2",

@@ -4,11 +4,11 @@ from loguru import logger
 # NEXT: make it run again
 # - fix sGrok
 # - make it useable from python shell
-# - compile
 # - use id for multi conversation
 # - usage
 
 # TASK:
+# - logging
 # - loop
 # - tui
 # - image

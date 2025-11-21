@@ -149,29 +149,6 @@ class DataManager:
         prompt.rename(move_path)
         prompt.touch()
 
-    def process_response(self, response, model):
-        # NOTE: maybe collector function here (reduced) in sGrok
-        print("results written to:", style="cyan")
-        # content
-        content_file_path = self.get_content_file_path()
-        with open(content_file_path, "w") as f:
-            f.write(response.content)
-        print(content_file_path)
-        # usage
-        for usage_file_path in [
-            self.get_local_usage_file_path(model),
-            self.get_global_usage_file_path(model),
-        ]:
-            with open(usage_file_path, "w") as f:
-                f.write(str(response.usage))
-            print(usage_file_path)
-
-        full_respones_path = self.get_full_response_file_path()
-        with open(full_respones_path, "w") as f:
-            # WARN: needs some conversion
-            f.write(str(response))
-        print(full_respones_path)
-
     @staticmethod
     def encode_image(image_path: Path) -> str:
         """read image, transform to base64, return as string"""

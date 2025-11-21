@@ -143,6 +143,7 @@ class sGrok:
     def fire(self, ready=False):
         while not ready:
             self.load_prompt()
+            print(f"model is: {self.model}")
             print("last check before deployment", style="red")
             command: str = input("type 'ok' to launch, " r" to reload: ")
             if command == "ok":
@@ -156,12 +157,38 @@ class sGrok:
         self.DM.rotate_prompt()
         print("send API request now!", style="green")
         self.response = self.chat.sample()
-        print(self.response.usage)
-        full_response = json_format.MessageToDict(self.response)
-        usage = json_format.MessageToDict(self.response.usage)
+        self.process_response()
 
-        # self.model.calculate_single_usage()
-        self.DM.process_response(full_response, self.model)
+    def process_response(self):
+        content = self.response.content
+        print(content)
+        # transform protocol buffer to dict
+        usage: str = json_format.MessageToJson(self.response.usage)
+        # FIX: full response to json
+        # full_response: str = json_format.MessageToJson(self.response)
+        full_response: str = str(self.response)
+        # save results
+        print("results written to:", style="cyan")
+        for path, data in zip(
+            [
+                self.DM.get_content_file_path(),
+                self.DM.get_local_usage_file_path(self.model),
+                self.DM.get_global_usage_file_path(self.model),
+                self.DM.get_full_response_file_path(),
+            ],
+            [
+                content,
+                usage,
+                usage,
+                full_response,
+            ],
+        ):
+            with open(path, "w") as f:
+                f.write(data)
+            print(path)
+        # calculate usage for display
+        usage_dict: dict = json_format.MessageToDict(self.response.usage)
+        self.model.calculate_single_usage(usage_dict)
 
     # FIX: image creation
     # - image/text combinatins
