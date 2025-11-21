@@ -10,7 +10,7 @@ from .config_manager import ConfigManager
 from .utils import print
 
 
-# HACK: role handeling
+# TODO: role handeling
 # - base roles in:
 # - ~/.local/share/sgrok/{usage|system-role}
 # + local roles in local folder
@@ -25,39 +25,30 @@ class DataManager:
     timestamp: str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     datestamp: str = datetime.now().strftime("%y%m%d")
     # conversation
+    base_path = Path.cwd()
     promt_name: str = "prompt.md"
 
-    def __init__(self):
-        self.config = ConfigManager()
+    def __init__(self, config=None):
+        self.config: ConfigManager = config if config is not None else ConfigManager()
 
-    def get_XXX_path(role: str) -> Path:
-        # TODO: path handling
-        content_name = Path(f"{DataManager.timestamp}_response_{role}.md")
-        return content_name
+    @classmethod
+    def create_new_base(cls, base_name):
+        """init local folder for conversations and usage"""
+        folder = cls.base_path / base_name
+        folder.mkdir()
+        prompt = folder / cls.promt_name
+        prompt.touch()
+        # TODO: things for local folder
+        # - logging
+        # - usage
+        # - and more...
+        print("new base created!", style="green")
 
-    def create_local_project(self):
-        """
-        init local folder to collect conversations and usage
-        """
-        # TODO: create local project folder (creator)
-        self.project_root = Path.cwd()
-        print("new project created!", style="green")
-
-    def create_new_dialog(self, name: str):
-        """
-        setup folder for dialog
-        """
-        new_conversation: str = f"{self.timestamp}-{name}"
-        # MOVE: create_folder seperate
-        folder: Path = self.project_root / new_conversation
-        if folder.exists():
-            print("project folder already exists!", style="red")
-            print(f"existing folder at: {folder}")
-            return
-        # Path(folder).mkdir(parents=True, exist_ok=True)
-        Path(folder).mkdir(parents=True)
-        # -- end of move
-        prompt = folder / DataManager.promt_name
+    @classmethod
+    def create_new_chat(cls, name: str):
+        """setup folder for dialog"""
+        # NOTE: like rotate  prompt?
+        prompt = Path(cls.promt_name)
         prompt.touch()
 
     @staticmethod
@@ -72,19 +63,15 @@ class DataManager:
         print(f"You chose {option}")
         return option
 
-    @staticmethod
-    def read_system_role(role: sRole) -> str:
-        # TODO: adapt to new setup
-        role_file_name: Path = DataManager.roles_path / role.file_name()
+    def read_system_role(self, role: Path | str) -> str:
+        role_file_name: Path = self.config.role_path / role
         with open(role_file_name) as f:
             text = f.read()
         return text
 
-    @staticmethod
-    def read_prompt() -> str:
-        # TODO: adapt to new setup
-        promp_file_name: Path = DataManager.promp_file_name
-        print("prompt path:", style="blue")
+    def read_prompt(self) -> str:
+        promp_file_name: Path = self.base_path / self.promt_name
+        print("prompt path:", style="blue", end=" ")
         print(promp_file_name)
         with open(promp_file_name) as f:
             text = f.read()

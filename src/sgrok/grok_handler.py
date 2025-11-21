@@ -3,6 +3,7 @@ from enum import Enum
 from pathlib import Path
 
 from dotenv import load_dotenv
+from loguru import logger
 from xai_sdk import Client
 from xai_sdk.chat import Response, image, system, user
 from xai_sdk.sync.chat import Chat
@@ -11,7 +12,7 @@ from .data_manager import DataManager
 from .utils import print
 
 
-class Groks(str, Enum):
+class Groks(Enum):
     G41FR = "G41FR"
     G41FNR = "G41FNR"
     GCF1 = "GCF1"
@@ -96,44 +97,47 @@ class Groks(str, Enum):
 
 
 class sGrok:
+    DM: DataManager
     client: Client
     chat: Chat
     response: Response
     model: Groks
     role: str
 
-    # HACK: use ID!!!
-    def __init__(self, model: Groks, role: sRole, timeout: int = 3600):
+    def __init__(self, model: Groks, timeout: int = 3600, role=None):
+        self.DM = DataManager()
         self.load_client(timeout)
         self.model = model
-        self.role = role
         self.load_chat()
         self.attach_role(role)
         self.load_prompt()
 
     def load_client(self, timeout):
         load_dotenv()
-        self.client = Client(
-            api_key=os.getenv(key="XAI_API_KEY"),
-            timeout=timeout,
-        )
+        self.client = Client(api_key=os.getenv(key="XAI_API_KEY"), timeout=timeout)
+        logger.debug(f"client loaded with api key, timeout set to: {timeout}")
 
     def load_chat(self):
-        api_model: str = self.model.api_name()
-        # HACK: use ID!!!
+        api_model: str = self.model.get_api_name()
         self.chat = self.client.chat.create(model=api_model)
         print(api_model, style="cyan")
         print("...succesfully created chat!", style="green")
 
     def attach_role(self, role):
-        # TODO: role picker
-        role_description = DataManager.read_system_role(role)
-        print("role:", style="blue")
-        print(role.file_name())
+        # TODO: role selection
+        # - pick from {global|local folder}, cli arg?
+        # - leave empty
+        # - how to add as argument? total paths??
+        # - file type handling
+        if role is None:
+            role = self.DM.pick_from_folder(self.DM.config.role_path)
+            role = f"{role}.txt"
+        role_description = self.DM.read_system_role(role)
+        logger.info("role:", role, style="blue")
         self.chat.append(system(role_description))
 
     def load_prompt(self):
-        prompt: str = DataManager.read_prompt()
+        prompt: str = self.DM.read_prompt()
         print("prompt:", style="blue")
         print(prompt)
         self.chat.append(user(prompt))

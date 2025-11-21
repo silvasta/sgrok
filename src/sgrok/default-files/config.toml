@@ -7,10 +7,10 @@
 # - state/share clear definition
 
 # config values
-dot_env_path = "~/.config/sgrok/.env"
-main_config_path = "~/.config/sgrok/config.toml"
+main_config_from_home = ".config/sgrok/config.toml"
 local_config_path = "config.toml"
+dot_env_from_home = ".config/sgrok/.env"
 # data storage
-role_path = "~/.local/share/sgrok/system-role"
-usage_path = "~/.local/state/sgrok/usage"
-full_response_path = "~/.local/state/sgrok/full_response"
+role_path_from_home = ".local/share/sgrok/system-role"
+full_response_path_from_home = ".local/state/sgrok/full_response"
+usage_path_from_home = ".local/state/sgrok/usage"

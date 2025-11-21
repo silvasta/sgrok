@@ -68,10 +68,10 @@ def image(input_image_path: Path, model: Groks):
 
 
 @app_new.command()
-def base(conversation_name):
+def base(name):
     """create new sgrok base"""
-    # TODO: create "new base" function
-    # - save path to directory at: ~/.local/state/sgrok/
+    # TODO: save path to directory at: ~/.local/state/sgrok/
+    DataManager.create_new_base(name)
 
 
 @app_new.command()
@@ -133,10 +133,10 @@ def test_image():
 @app_test.command("grok")
 def test_grok(model: Groks = Groks.G41FR):
     """testing differentr grok modifications"""
-    # print(model)
-    # print(model.value)
-    # print(model.name)
-    # print(model.get_api_name())
+    print(f"{model=}")
+    print(f"{model.value=}")
+    print(f"{model.name=}")
+    print(f"{model.get_api_name()=}")
     token_usage = {
         "completion_tokens": 2060,
         "prompt_tokens": 946,
@@ -149,6 +149,13 @@ def test_grok(model: Groks = Groks.G41FR):
 
 
 @app_test.command()
-def test():
-    """just the current ongoing test"""
+def folder():
+    """pick from folder"""
     DataManager.pick_from_folder(Path.cwd())
+
+
+@app_test.command()
+def test(model: Groks = Groks.G41FR):
+    """just the current ongoing test"""
+    # config = ConfigManager()
+    sgrok = sGrok(model)
