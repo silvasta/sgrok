@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
-sgrok = "sgrok:main"
+sgrok = "sgrok.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.9.1,<0.10.0"]

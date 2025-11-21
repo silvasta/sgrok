@@ -5,125 +5,123 @@ import typer
 from .data_manager import DataManager
 from .config_manager import ConfigManager
 from .grok_handler import Groks, sGrok
-from .usage import calculate_single, total_token
 from .utils import print
 
+# main app
 app = typer.Typer()
+# sub command apps
+app_test = typer.Typer()
+app_new = typer.Typer()
+app_run = typer.Typer()
+app_usage = typer.Typer()
+# sub command linking
+app.add_typer(app_run, name="run", help="load model, check prompt, fire")
+app.add_typer(app_new, name="new", help="create new base, role or chat")
+app.add_typer(app_usage, name="usage", help="show token usage and cost")
+app.add_typer(app_test, name="test", help="debug newest functions")
 
-# HACK: use ID!!!
+
+def main() -> None:
+    print("Hello from s'grok!")
+    app()
 
 
 @app.command()
 def loop():
-    """
-    Launch pipeline
-    """
+    """launch pipeline (Coming Soon)"""
     # HACK: pipeline for multiple prompts
     # - reuse previous responses
     # - ultimate reasoning
     # (make sgrok usable as library for the pdf process project)
 
 
-@app.command()
-def create(conversation_name):
-    """
-    Create new project, conversation, role
-    """
-    # WARN: proper name, project / topic?
-    # save link to directory at:
-    # - ~/.local/state/sgrok/
-    # TODO:
-    # - project
-    # - ~/.local/state/sgrok/
-    # - conversation (ID?)
-    # - role
-    DataManager.create_conversation(conversation_name)
+@app_run.command()
+def text(model: Groks = Groks.G4FR):
+    """Send and receive text prompt and response"""
+    print(model.get_token_price())
+    # grok = sGrok(model=model, role=role)
+    # print("last check before deployment", style="red")
+    # command: str = input("type 'ok' to launch: ")
+    # if command == "ok":
+    #     grok.rotate_prompt()
+    #     grok.fire()
+    #     grok.process_response()
+    #     calculate_single(DataManager.get_usage_name(model.name))
+    # else:
+    #     print("see you when prompt and command chain is ready!", style="cyan")
 
 
-@app.command()
-def usage():
-    """
-    Calculate and show project or total usage
-    """
-    # TODO: usage
-    # - single response
-    # - single project
-    # - total
-    typer.echo("Calculating usage...")
-    # total_token()
-    usage_name: str = "251026-law_G4_FR_2025-10-26_18-58-55.txt"
-    calculate_single(usage_name)
+@app_run.command()
+def image(input_image_path: Path, model: Groks):
+    """Send and receive images"""
+    # TODO: image processing
+    # - img2img
+    # - txt2img
+    # - img2txt
+    # - adapt/remove role
+    # - which groks? select somehow
+    print("here will be image")
+    ### ancient commands, maybe something useful?
+    # grok.add_image_to_prompt(input_image_path)
+    # grok.create_image()
+    # DataManager.decode_image(grok.response.image)  # ty:ignore
 
 
-# @app.command()
-# def text(model: Groks = Groks.G4_FR, role: sRole = sRole.SSE):
-#     """
-#     Send and receive text prompt and response
-#     """
-#     typer.echo("Loading model...")
-#     grok = sGrok(model=model, role=role)
-#     print("last check before deployment", style="red")
-#     command: str = input("type 'ok' to launch: ")
-#     if command == "ok":
-#         grok.rotate_prompt()
-#         grok.fire()
-#         grok.process_response()
-#         calculate_single(DataManager.get_usage_name(model.name))
-#     else:
-#         print("see you when prompt and command chain is ready!", style="cyan")
+@app_new.command()
+def base(conversation_name):
+    """create new sgrok base"""
+    # TODO: create "new base" function
+    # - save path to directory at: ~/.local/state/sgrok/
 
 
-# @app.command()
-# def image(input_image_path: Path, model: Groks = Groks.G2_I, role: sRole = sRole.IMG):
-#     """
-#     Image Input/Output
-#     """
-#     # TODO: image processing
-#     # - img2img
-#     # - txt2img
-#     # - img2txt
-#     # - adapt/remove role
-#     # - which groks? select something
-#     typer.echo("Loading model for image creation...")
-#     grok = sGrok(model=model, role=role)
-#     # image_path = Path("/home/silvan/PolyBox/Pictures/square/kolloseo.jpg")
-#     input_image = input_image_path
-#     grok.add_image_to_prompt(input_image)
-#     # MOVE: common parts to grok_handler
-#     print("last check before deployment", style="red")
-#     command: str = input("type 'ok' to launch: ")
-#     if command == "ok":
-#         # grok.create_image()
-#         grok.rotate_prompt()
-#         grok.fire()
-#         print(grok.response)
-#         grok.process_response()
-#         DataManager.decode_image(grok.response.image)  # ty:ignore
-#     else:
-#         print("see you when prompt and command chain is ready!", style="cyan")
+@app_new.command()
+def chat(conversation_name):
+    """create new conversation"""
+    # TODO: create "new conversation" function
+    # - use ID, somehow save intermediate state
 
 
+@app_new.command()
+def role(conversation_name):
+    """create new role, stored {global|local}"""
+    # TODO: create "new role" function
+    # - folder for {global|local} roles
+
+
+@app_usage.command()
+def single():
+    """calculate and show usage of single conversation"""
+    # TODO: single usage
+
+
+@app_usage.command()
+def local():
+    """calculate and show total usage of local base"""
+    # TODO: total local usage
+
+
+@app_usage.command()
+def total():
+    """calculate and show total usage of all bases"""
+    # TODO: total global usage
+
+
+# REMOVE: "teleport to conversation"?
+# replace set with something
 # @app.command()
 # def set():
-#     """
-#     set conversation
-#     """
-#     # REMOVE: no longer needed
-#     # replace with something like
-#     # "teleport to conversation"?
+#     """set conversation"""
 #     conversation = DataManager.pick_conversation()
 #     DataManager.set_conversation(conversation)
 #     print("set conversation to:")
 #     print(DataManager.conversation, style="cyan")
 
 
-@app.command()
+@app_test.command("image")
 def test_image():
     """
-    works (with local data)
+    encode / decode base64 works
     """
-    # TODO: test with response and finally save
-
     # encode
     image_string = DataManager.encode_image(
         Path("/home/silvan/PolyBox/Pictures/square/kolloseo.jpg")
@@ -132,7 +130,7 @@ def test_image():
     DataManager.decode_image(image_string)
 
 
-@app.command("tg")
+@app_test.command("grok")
 def test_grok(model: Groks = Groks.G41FR):
     """testing differentr grok modifications"""
     # print(model)
@@ -147,9 +145,10 @@ def test_grok(model: Groks = Groks.G41FR):
         "reasoning_tokens": 433,
         "cached_prompt_text_tokens": 676,
     }
-    print(model.calculate_usage(token_usage))
+    print(model.calculate_single_usage(token_usage))
 
 
-@app.command("t")
+@app_test.command()
 def test():
+    """just the current ongoing test"""
     DataManager.pick_from_folder(Path.cwd())
