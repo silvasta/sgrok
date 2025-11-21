@@ -2,6 +2,7 @@ import os
 from enum import Enum
 from pathlib import Path
 
+from google.protobuf import json_format
 from dotenv import load_dotenv
 from loguru import logger
 from xai_sdk import Client
@@ -98,19 +99,18 @@ class Groks(Enum):
 
 class sGrok:
     DM: DataManager
+    model: Groks
     client: Client
     chat: Chat
-    response: Response
-    model: Groks
     role: str
+    response: Response
 
     def __init__(self, model: Groks, timeout: int = 3600, role=None):
         self.DM = DataManager()
-        self.load_client(timeout)
         self.model = model
+        self.load_client(timeout)
         self.load_chat()
         self.attach_role(role)
-        self.load_prompt()
 
     def load_client(self, timeout):
         load_dotenv()
@@ -119,27 +119,19 @@ class sGrok:
 
     def load_chat(self):
         api_model: str = self.model.get_api_name()
+        #  HACK: response.id
+        # chat = client.chat.create(model="grok-4", store_messages=True)
+        # chat = client.chat.create( model="grok-4", previous_response_id=response.id, store_messages=True,)
         self.chat = self.client.chat.create(model=api_model)
         print(api_model, style="cyan")
         print("...succesfully created chat!", style="green")
 
     def attach_role(self, role):
-        # TODO: role selection
-        # - pick from {global|local folder}, cli arg?
-        # - leave empty
-        # - how to add as argument? total paths??
-        # - file type handling
-        if role is None:
-            role = self.DM.pick_from_folder(self.DM.config.role_path)
-            role = f"{role}.txt"
-        role_description = self.DM.read_system_role(role)
-        logger.info("role:", role, style="blue")
+        role_description = self.DM.load_system_role(role)
         self.chat.append(system(role_description))
 
     def load_prompt(self):
-        prompt: str = self.DM.read_prompt()
-        print("prompt:", style="blue")
-        print(prompt)
+        prompt: str = self.DM.load_prompt()
         self.chat.append(user(prompt))
 
     def add_image_to_prompt(self, image_path: Path):
@@ -148,53 +140,38 @@ class sGrok:
             user(image(image_url=f"data:image/jpeg;base64,{base64_image}"))
         )
 
-    def fire(self):
+    def fire(self, ready=False):
+        while not ready:
+            self.load_prompt()
+            print("last check before deployment", style="red")
+            command: str = input("type 'ok' to launch, " r" to reload: ")
+            if command == "ok":
+                ready = True
+            elif command == "r":
+                continue
+            else:
+                print("see you when prompt and command chain is ready!", style="cyan")
+                return
+
+        self.DM.rotate_prompt()
         print("send API request now!", style="green")
         self.response = self.chat.sample()
-
-        #  HACK: response.id
-        # chat = client.chat.create(model="grok-4", store_messages=True)
-        # chat = client.chat.create( model="grok-4", previous_response_id=response.id, store_messages=True,)
-        print(self.response.content)
         print(self.response.usage)
+        full_response = json_format.MessageToDict(self.response)
+        usage = json_format.MessageToDict(self.response.usage)
 
-    def create_image(self):
-        # TODO: image/text combinatins
-        self.response = self.client.image.sample(  # ty:ignore
-            image_format="base64",
-            model=Groks.G2_I.api_name(),
-            prompt=DataManager.read_prompt(),
-        )
-        # FIX: image creation
-        # DataManager.decode_image(response.image)
+        # self.model.calculate_single_usage()
+        self.DM.process_response(full_response, self.model)
 
-    def process_response(self):
-        print("results written to:", style="cyan")
-        # MOVE: I/O to datamanger?
-        # - only call functions from here
-
-        # content
-        content_file_path: Path = DataManager.get_content_file_path(self.role.name)
-        with open(content_file_path, "a") as f:
-            f.write(self.response.content)
-        print(content_file_path)
-        # usage
-        usage_file_path: Path = DataManager.get_usage_file_path(self.model.name)
-        with open(usage_file_path, "a") as f:
-            f.write(str(self.response.usage))
-        print(usage_file_path)
-
-        full_respones_path = DataManager.full_respones_path
-        with open(full_respones_path, "a") as f:
-            # WARN: needs some conversion
-            f.write(str(self.response))
-        print(full_respones_path)
-
-    def rotate_prompt(self):
-        prompt = DataManager.promp_file_name
-        move_path = DataManager.rotated_prompt
-        prompt.rename(move_path)
-        prompt.touch()
+    # FIX: image creation
+    # - image/text combinatins
+    # def create_image(self):
+    #     self.response = self.client.image.sample(  # ty:ignore
+    #         image_format="base64",
+    #         model=Groks.G2_I.api_name(),
+    #         prompt=DataManager.read_prompt(),
+    #     )
+    #   DataManager.decode_image(response.image)
 
     # REMOVE: after fixed image
     # def create_image(self):

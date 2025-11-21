@@ -38,17 +38,8 @@ def loop():
 @app_run.command()
 def text(model: Groks = Groks.G4FR):
     """Send and receive text prompt and response"""
-    print(model.get_token_price())
-    # grok = sGrok(model=model, role=role)
-    # print("last check before deployment", style="red")
-    # command: str = input("type 'ok' to launch: ")
-    # if command == "ok":
-    #     grok.rotate_prompt()
-    #     grok.fire()
-    #     grok.process_response()
-    #     calculate_single(DataManager.get_usage_name(model.name))
-    # else:
-    #     print("see you when prompt and command chain is ready!", style="cyan")
+    grok = sGrok(model=model)
+    grok.fire()
 
 
 @app_run.command()
@@ -158,4 +149,5 @@ def folder():
 def test(model: Groks = Groks.G41FR):
     """just the current ongoing test"""
     # config = ConfigManager()
-    sgrok = sGrok(model)
+    # sgrok = sGrok(model)
+    print(DataManager.timestamp)
