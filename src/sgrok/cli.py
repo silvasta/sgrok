@@ -103,6 +103,20 @@ def usage():
 #         print("see you when prompt and command chain is ready!", style="cyan")
 
 
+# @app.command()
+# def set():
+#     """
+#     set conversation
+#     """
+#     # REMOVE: no longer needed
+#     # replace with something like
+#     # "teleport to conversation"?
+#     conversation = DataManager.pick_conversation()
+#     DataManager.set_conversation(conversation)
+#     print("set conversation to:")
+#     print(DataManager.conversation, style="cyan")
+
+
 @app.command()
 def test_image():
     """
@@ -118,20 +132,24 @@ def test_image():
     DataManager.decode_image(image_string)
 
 
+@app.command("tg")
+def test_grok(model: Groks = Groks.G41FR):
+    """testing differentr grok modifications"""
+    # print(model)
+    # print(model.value)
+    # print(model.name)
+    # print(model.get_api_name())
+    token_usage = {
+        "completion_tokens": 2060,
+        "prompt_tokens": 946,
+        "total_tokens": 3439,
+        "prompt_text_tokens": 946,
+        "reasoning_tokens": 433,
+        "cached_prompt_text_tokens": 676,
+    }
+    print(model.calculate_usage(token_usage))
+
+
 @app.command("t")
 def test():
     DataManager.pick_from_folder(Path.cwd())
-
-
-@app.command()
-def set():
-    """
-    set conversation
-    """
-    # REMOVE: no longer needed
-    # replace with something like
-    # "teleport to conversation"?
-    conversation = DataManager.pick_conversation()
-    DataManager.set_conversation(conversation)
-    print("set conversation to:")
-    print(DataManager.conversation, style="cyan")

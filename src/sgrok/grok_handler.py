@@ -12,27 +12,87 @@ from .utils import print
 
 
 class Groks(str, Enum):
-    # HACK: 1 class per grok?
-    G1_CF = "grok-code-fast-1"
-    G2_I = "grok-2-image-1212"
-    G3 = "grok-3"
-    G3_M = "grok-3-mini"
-    G4 = "grok-4"
-    G4_FNR = "grok-4-fast-non-reasoning"
-    G4_FR = "grok-4-fast-reasoning"
+    G41FR = "G41FR"
+    G41FNR = "G41FNR"
+    GCF1 = "GCF1"
+    G4FR = "G4FR"
+    G4FNR = "G4FNR"
+    G4 = "G4"
 
-    # trick because of typer, cli arguments terrible
-    def __init__(self, val):
-        self.val = val
+    def get_api_name(self):
+        """full name used for api response"""
+        return {
+            Groks.G41FR: "grok-4-1-fast-reasoning",
+            Groks.G41FNR: "grok-4-1-fast-non-reasoning",
+            Groks.GCF1: "grok-code-fast-1",
+            Groks.G4FR: "grok-4-fast-reasoning",
+            Groks.G4FNR: "grok-4-fast-non-reasoning",
+            Groks.G4: "grok-4-0709",
+        }[self]
 
-    # redefine the value return
-    def api_name(self):
-        return self.val
+    def get_token_names(self):
+        """returns list with token describing names expected from response"""
+        token: list[str] = [
+            "total_tokens",
+            "prompt_tokens",
+            "prompt_text_tokens",
+            "cached_prompt_text_tokens",
+            "completion_tokens",
+        ]
+        if self not in {Groks.G41FNR, Groks.G4FNR}:
+            # ignore for non-reasoning
+            token += ["reasoning_tokens"]
+        return token
 
-    # trick because of typer, cli arguments terrible
-    @property
-    def value(self):
-        return self.name
+    def get_token_price(self) -> dict[str, float]:
+        """loads price list depending on model"""
+        # prices from 20.11.25, price for 1 million token
+        fast: dict[str, float] = {"input": 0.2, "cached": 0.05, "output": 0.5}
+        code: dict[str, float] = {"input": 0.2, "cached": 0.02, "output": 1.5}
+        main: dict[str, float] = {"input": 3.0, "cached": 0.75, "output": 15}
+        match self:
+            case Groks.G41FR | Groks.G41FNR | Groks.G4FR | Groks.G4FNR:
+                return fast
+            case Groks.GCF1:
+                return code
+            case Groks.G4:
+                return main
+
+    def match_name_to_price_category(token_name: str) -> str:
+        """matches name from response to price list name"""
+        assignment: dict[str, str] = {
+            # "total_tokens": None,
+            # "prompt_tokens": None,
+            # NOTE: image tokens missing so far
+            "prompt_text_tokens": "input",
+            "cached_prompt_text_tokens": "cached",
+            "completion_tokens": "output",
+            "reasoning_tokens": "output",
+        }
+        return assignment[token_name]
+
+    def calculate_single_usage(self, token_usage: dict[str, int]) -> float:
+        """takes usage list from response, calculates price in dollar"""
+        price_list: dict[str, float] = self.get_token_price()
+        total_cost = 0
+        total_token = 0
+        for token_name in self.get_token_names():
+            if token_name == "total_tokens":
+                print(f"total token from list: {token_usage[token_name]}")
+            elif token_name == "prompt_tokens":
+                print(f"promp token from list: {token_usage[token_name]}")
+            else:
+                price_category: str = Groks.match_name_to_price_category(token_name)
+                token_price: float = price_list[price_category]
+                token: int = token_usage[token_name]
+                if token_name == "prompt_text_tokens":
+                    token -= token_usage["cached_prompt_text_tokens"]
+                cost: float = token_price * token / 1_000_000
+                total_cost += cost
+                total_token += token
+        print(f"{total_token=}")
+        print(f"{total_cost=}")
+        return total_cost
 
 
 class sGrok:
@@ -40,10 +100,9 @@ class sGrok:
     chat: Chat
     response: Response
     model: Groks
-    role: sRole
+    role: str
 
-    # HACK: make it useable from python shell
-    # WARN: remove role
+    # HACK: use ID!!!
     def __init__(self, model: Groks, role: sRole, timeout: int = 3600):
         self.load_client(timeout)
         self.model = model

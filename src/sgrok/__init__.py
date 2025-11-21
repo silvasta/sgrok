@@ -4,7 +4,6 @@ from .cli import app
 
 
 # NEXT: make it run again
-# - fix model
 # - fix sGrok
 # - use id for multi conversation
 # - cli functions
@@ -14,6 +13,7 @@ from .cli import app
 # TASK: compile
 # TASK: loop
 # TASK: tui
+# HACK: make it useable from python shell
 
 
 # TODO: proper logging from proper path
