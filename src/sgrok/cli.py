@@ -129,12 +129,12 @@ def test_grok(model: Groks = Groks.G41FR):
     print(f"{model.name=}")
     print(f"{model.get_api_name()=}")
     token_usage = {
-        "completion_tokens": 2060,
-        "prompt_tokens": 946,
-        "total_tokens": 3439,
-        "prompt_text_tokens": 946,
-        "reasoning_tokens": 433,
-        "cached_prompt_text_tokens": 676,
+        "completionTokens": 2991,
+        "promptTokens": 2025,
+        "totalTokens": 5647,
+        "promptTextTokens": 2025,
+        "reasoningTokens": 631,
+        "cachedPromptTextTokens": 679,
     }
     print(model.calculate_single_usage(token_usage))
 

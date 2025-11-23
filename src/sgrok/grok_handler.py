@@ -35,15 +35,15 @@ class Groks(Enum):
     def get_token_names(self):
         """returns list with token describing names expected from response"""
         token: list[str] = [
-            "total_tokens",
-            "prompt_tokens",
-            "prompt_text_tokens",
-            "cached_prompt_text_tokens",
-            "completion_tokens",
+            "totalTokens",
+            "promptTokens",
+            "promptTextTokens",
+            "cachedPromptTextTokens",
+            "completionTokens",
         ]
         if self not in {Groks.G41FNR, Groks.G4FNR}:
             # ignore for non-reasoning
-            token += ["reasoning_tokens"]
+            token += ["reasoningTokens"]
         return token
 
     def get_token_price(self) -> dict[str, float]:
@@ -63,13 +63,13 @@ class Groks(Enum):
     def match_name_to_price_category(token_name: str) -> str:
         """matches name from response to price list name"""
         assignment: dict[str, str] = {
-            # "total_tokens": None,
-            # "prompt_tokens": None,
+            # "totalTokens" =None,
+            # "promptTokens"=None,
             # NOTE: image tokens missing so far
-            "prompt_text_tokens": "input",
-            "cached_prompt_text_tokens": "cached",
-            "completion_tokens": "output",
-            "reasoning_tokens": "output",
+            "promptTextTokens": "input",
+            "cachedPromptTextTokens": "cached",
+            "completionTokens": "output",
+            "reasoningTokens": "output",
         }
         return assignment[token_name]
 
@@ -79,16 +79,16 @@ class Groks(Enum):
         total_cost = 0
         total_token = 0
         for token_name in self.get_token_names():
-            if token_name == "total_tokens":
+            if token_name == "totalTokens":
                 print(f"total token from list: {token_usage[token_name]}")
-            elif token_name == "prompt_tokens":
+            elif token_name == "promptTokens":
                 print(f"promp token from list: {token_usage[token_name]}")
             else:
                 price_category: str = Groks.match_name_to_price_category(token_name)
                 token_price: float = price_list[price_category]
                 token: int = token_usage[token_name]
-                if token_name == "prompt_text_tokens":
-                    token -= token_usage["cached_prompt_text_tokens"]
+                if token_name == "promptTextTokens":
+                    token -= token_usage["cachedPromptTextTokens"]
                 cost: float = token_price * token / 1_000_000
                 total_cost += cost
                 total_token += token
