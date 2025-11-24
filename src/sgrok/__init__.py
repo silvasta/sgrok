@@ -2,20 +2,18 @@ from loguru import logger
 
 
 # NEXT: make it run again
-# - fix sGrok
-# - make it useable from python shell
 # - use id for multi conversation
-# - usage
+# - role chat base creation and handling
 
 # TASK:
-# - logging
+# - log and print
 # - loop
 # - tui
 # - image
 
 
-# TODO: proper logging from proper path
+# NOTE: proper logging from proper path
 # - use ConfigManager?
-# not __init__ if sgrok gets exported
+# - not __init__ (here) if sgrok gets exported
 logger.add("debug.log", rotation="5 MB")
 logger.debug(f"loaded logger from: {__file__}")

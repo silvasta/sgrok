@@ -20,15 +20,16 @@ class ConfigManager:
     full_response_path: Path
     usage_path: Path
 
-    def __init__(self):
+    def __init__(self, only_paths=False):
         logger.debug("ConfigManager initialized")
         # load config files and setup config
         config, top_config_path = self.search_config()
         self.config = config
         self.config_path = top_config_path
-        # # process config values
-        self.dot_env_path = self.search_dot_env_and_load()
-        # # data storage
+        if not only_paths:
+            # process config values
+            self.dot_env_path = self.search_dot_env_and_load()
+        #  data storage
         self.role_path = self.check_folder("role_path_from_home")
         self.full_response_path = self.check_folder("full_response_path_from_home")
         self.usage_path = self.check_folder("usage_path_from_home")

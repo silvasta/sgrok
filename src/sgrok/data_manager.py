@@ -24,7 +24,7 @@ class DataManager:
     timestamp_long: str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     timestamp: str = datetime.now().strftime("%y%m%d_%H%M%S")
     datestamp: str = datetime.now().strftime("%y%m%d")
-    # conversation
+    # conversationL
     base_path = Path.cwd()
     promt_name: str = "prompt.md"
     local_usage_path: Path = Path("usage")  # NOTE: hide? .usage
@@ -97,24 +97,29 @@ class DataManager:
 
     def get_full_response_file_path(self) -> Path:
         """save path global"""
-        topic = self.get_topic_name("full-response")
-        # WARN: json for full response, not impleneted!
+        topic: str = self.get_topic_name("full-response")
         name = f"{self.timestamp}_{topic}.json"
         return self.config.full_response_path / name
 
     def get_global_usage_file_path(self, model) -> Path:
         """save path global"""
-        topic = self.get_topic_name("usage")
-        # WARN: json for usage, not impleneted!
-        name = f"{self.timestamp}_{model}_{topic}.json"
+        name: str = self.get_usage_file_name_from_model(model)
         return self.config.usage_path / name
 
     def get_local_usage_file_path(self, model) -> Path:
         """save path local"""
-        topic = self.get_topic_name("usage")
-        # WARN: json for usage, not impleneted!
-        name = f"{self.timestamp}_{model}_{topic}.json"
+        name: str = self.get_usage_file_name_from_model(model)
         return self.local_usage_path / name
+
+    def get_usage_file_name_from_model(self, model) -> str:
+        """encode model name in usage file name"""
+        topic: str = self.get_topic_name("usage")
+        return f"{self.timestamp}_{model.name}_{topic}.json"
+
+    @staticmethod
+    def get_model_name_from_usage_file_path(path: Path) -> str:
+        """decode model name from usage file name"""
+        return str(path).split("_")[2]
 
     def get_content_file_path(self) -> Path:
         topic = self.get_topic_name("content")

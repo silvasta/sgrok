@@ -4,7 +4,13 @@ import typer
 
 from .data_manager import DataManager
 from .config_manager import ConfigManager
-from .grok_handler import Groks, sGrok
+from .grok_handler import (
+    Groks,
+    sGrok,
+    load_and_calculate_single_usage,
+    calculate_local_usage,
+    calculate_global_usage,
+)
 from .utils import print
 
 # main app
@@ -59,7 +65,7 @@ def image(input_image_path: Path, model: Groks):
 
 
 @app_new.command()
-def base(name):
+def base(name: str = "base"):
     """create new sgrok base"""
     # TODO: save path to directory at: ~/.local/state/sgrok/
     DataManager.create_new_base(name)
@@ -80,21 +86,21 @@ def role(conversation_name):
 
 
 @app_usage.command()
-def single():
+def single(usage_path: Path):
     """calculate and show usage of single conversation"""
-    # TODO: single usage
+    load_and_calculate_single_usage(usage_path)
 
 
 @app_usage.command()
-def local():
+def local(path: Path = Path.cwd()):
     """calculate and show total usage of local base"""
-    # TODO: total local usage
+    calculate_local_usage(path)
 
 
 @app_usage.command()
 def total():
     """calculate and show total usage of all bases"""
-    # TODO: total global usage
+    calculate_global_usage()
 
 
 # REMOVE: "teleport to conversation"?

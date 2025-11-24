@@ -1,9 +1,11 @@
+import json
+from .config_manager import ConfigManager
 import os
 from enum import Enum
 from pathlib import Path
 
-from google.protobuf import json_format
 from dotenv import load_dotenv
+from google.protobuf import json_format
 from loguru import logger
 from xai_sdk import Client
 from xai_sdk.chat import Response, image, system, user
@@ -73,7 +75,7 @@ class Groks(Enum):
         }
         return assignment[token_name]
 
-    def calculate_single_usage(self, token_usage: dict[str, int]) -> float:
+    def calculate_single_usage(self, token_usage: dict[str, int]) -> tuple[float, int]:
         """takes usage list from response, calculates price in dollar"""
         price_list: dict[str, float] = self.get_token_price()
         total_cost = 0
@@ -94,7 +96,45 @@ class Groks(Enum):
                 total_token += token
         print(f"{total_token=}")
         print(f"{total_cost=}")
-        return total_cost
+        return total_cost, total_token
+
+
+def load_and_calculate_single_usage(usage_path: Path) -> tuple[float, int]:
+    """loads usage json from path and throws in calculator"""
+    model_name = DataManager.get_model_name_from_usage_file_path(usage_path)
+    model = Groks(model_name)
+    logger.debug(f"load {model} for {usage_path.name}")
+    with open(usage_path, "r") as f:
+        file = json.load(f)
+    cost, token = model.calculate_single_usage(file)
+    return cost, token
+
+
+def calculate_local_usage(folder_path: Path = Path.cwd()) -> tuple[float, int]:
+    """grab all json in folder and calculate single usage"""
+    # TODO: usage check for:
+    # - invalid files
+    # - files in other directories of 'base'
+    # - adapt calculate_global_usage if neccessary
+    total_cost: float = 0
+    total_token: int = 0
+    usage_count = 0
+    for file_path in folder_path.glob("*.json"):
+        cost, token = load_and_calculate_single_usage(file_path)
+        total_cost += cost
+        total_token += token
+        usage_count += 1
+    print("usage per folder", style="bold white on cyan")
+    print(f"{usage_count=}")
+    print(f"{total_token=}", style="bold cyan on white")
+    print(f"{total_cost=}")
+    return total_cost, total_token
+
+
+def calculate_global_usage() -> tuple[float, int]:
+    """grab global usage path and run local folder usage calculation"""
+    global_usage_path = ConfigManager(only_paths=True).usage_path
+    return calculate_local_usage(global_usage_path)
 
 
 class sGrok:
@@ -183,6 +223,7 @@ class sGrok:
                 full_response,
             ],
         ):
+            # NOTE: use polar to process and store? maybe parquet
             with open(path, "w") as f:
                 f.write(data)
             print(path)
