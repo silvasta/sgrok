@@ -3,6 +3,7 @@ from loguru import logger
 
 # NEXT: make it run again
 # - use id for multi conversation
+# - base.camp, .sgrok_config.toml, collect all local utils
 # - role chat base creation and handling
 
 # TASK:

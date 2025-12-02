@@ -114,12 +114,8 @@ def load_and_calculate_single_usage(usage_path: Path) -> tuple[float, int]:
     return cost, token
 
 
-def calculate_local_usage(folder_path: Path = Path.cwd()) -> tuple[float, int]:
+def calculate_folder_usage(folder_path: Path = Path.cwd()) -> tuple[float, int]:
     """grab all json in folder and calculate single usage"""
-    # TODO: usage check for:
-    # - invalid files
-    # - files in other directories of 'base'
-    # - adapt calculate_global_usage if neccessary
     total_cost: float = 0
     total_token: int = 0
     usage_count = 0
@@ -130,16 +126,28 @@ def calculate_local_usage(folder_path: Path = Path.cwd()) -> tuple[float, int]:
         usage_count += 1
     print()
     print("usage per folder", style="bold white on cyan")
-    print(f"{usage_count=}")
     print(f"{total_token=}", style="bold cyan on white")
-    print(f"{total_cost=}")
+    print(f"{total_cost=:.3f}")
+    print(f"{usage_count=}")
     return total_cost, total_token
+
+
+def calculate_local_usage(folder_path: Path = Path.cwd()) -> tuple[float, int]:
+    # TODO: usage
+    # - find base root
+    # - find usage from base root
+    if len(list(folder_path.glob("*.json"))) == 0:
+        print("no usage files in current folder", style="yellow")
+    if (folder_path / "usage").is_dir():
+        print("found usage folder", style="green")
+        folder_path = folder_path / "usage"
+    return calculate_folder_usage(folder_path)
 
 
 def calculate_global_usage() -> tuple[float, int]:
     """grab global usage path and run local folder usage calculation"""
     global_usage_path = ConfigManager(only_paths=True).usage_path
-    return calculate_local_usage(global_usage_path)
+    return calculate_folder_usage(global_usage_path)
 
 
 class sGrok:
@@ -231,7 +239,7 @@ class sGrok:
             # NOTE: use polar to process and store? maybe parquet
             with open(path, "w") as f:
                 f.write(data)
-            print(path)
+            print(path, style="green")
         # calculate usage for display
         usage_dict: dict = json_format.MessageToDict(self.response.usage)
         self.model.calculate_single_usage(usage_dict)
