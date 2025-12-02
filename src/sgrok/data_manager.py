@@ -121,11 +121,12 @@ class DataManager:
         """decode model name from usage file name"""
         return str(path).split("_")[2]
 
-    def get_content_file_path(self) -> Path:
+    def get_content_file_path(self, absolute=True) -> Path:
         topic = self.get_topic_name("content")
         """save path local"""
         name = f"{topic}_answer_{self.timestamp}.md"
-        return self.base_path / name
+        path: Path = self.base_path / name if absolute else Path(name)
+        return path
 
     def get_rotated_promp_path(self) -> Path:
         """save path local"""

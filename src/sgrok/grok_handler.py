@@ -77,6 +77,7 @@ class Groks(Enum):
 
     def calculate_single_usage(self, token_usage: dict[str, int]) -> tuple[float, int]:
         """takes usage list from response, calculates price in dollar"""
+        # TODO: print / log somehow from config
         price_list: dict[str, float] = self.get_token_price()
         total_cost = 0
         total_token = 0
@@ -84,13 +85,16 @@ class Groks(Enum):
             if token_name == "totalTokens":
                 print(f"total token from list: {token_usage[token_name]}")
             elif token_name == "promptTokens":
-                print(f"promp token from list: {token_usage[token_name]}")
+                print(f"prompt token from list: {token_usage[token_name]}")
             else:
                 price_category: str = Groks.match_name_to_price_category(token_name)
                 token_price: float = price_list[price_category]
                 token: int = token_usage[token_name]
                 if token_name == "promptTextTokens":
-                    token -= token_usage["cachedPromptTextTokens"]
+                    cached_text_token: int = token_usage["cachedPromptTextTokens"]
+                    print(f"prompt text token from list: {token}")
+                    print(f"cached text token from list: {cached_text_token}")
+                    token -= cached_text_token
                 cost: float = token_price * token / 1_000_000
                 total_cost += cost
                 total_token += token
@@ -124,6 +128,7 @@ def calculate_local_usage(folder_path: Path = Path.cwd()) -> tuple[float, int]:
         total_cost += cost
         total_token += token
         usage_count += 1
+    print()
     print("usage per folder", style="bold white on cyan")
     print(f"{usage_count=}")
     print(f"{total_token=}", style="bold cyan on white")
@@ -211,7 +216,7 @@ class sGrok:
         print("results written to:", style="cyan")
         for path, data in zip(
             [
-                self.DM.get_content_file_path(),
+                self.DM.get_content_file_path(absolute=False),
                 self.DM.get_local_usage_file_path(self.model),
                 self.DM.get_global_usage_file_path(self.model),
                 self.DM.get_full_response_file_path(),
