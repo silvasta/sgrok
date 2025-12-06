@@ -3,7 +3,7 @@
 # TODO:
 # - show lists with possible paths in CLI
 # - check also in local folder (".env","config.toml"?)
-# - last projects in ../state/..?
+# - last projects in ../state/..? done, but needs default-path
 # - state/share clear definition
 
 # config values

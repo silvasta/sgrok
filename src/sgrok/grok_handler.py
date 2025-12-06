@@ -198,7 +198,7 @@ class sGrok:
             self.load_prompt()
             print(f"model is: {self.model}")
             print("last check before deployment", style="red")
-            command: str = input("type 'ok' to launch, " r" to reload: ")
+            command: str = input("type 'ok' to launch, 'r' to reload: ")
             if command == "ok":
                 ready = True
             elif command == "r":

@@ -16,14 +16,16 @@ from .utils import print
 # main app
 app = typer.Typer()
 # sub command apps
-app_test = typer.Typer()
 app_new = typer.Typer()
 app_run = typer.Typer()
 app_usage = typer.Typer()
+app_show = typer.Typer()
+app_test = typer.Typer()
 # sub command linking
 app.add_typer(app_run, name="run", help="load model, check prompt, fire")
 app.add_typer(app_new, name="new", help="create new base, role or chat")
 app.add_typer(app_usage, name="usage", help="show token usage and cost")
+app.add_typer(app_show, name="show", help="display useful information")
 app.add_typer(app_test, name="test", help="debug newest functions")
 
 
@@ -64,10 +66,9 @@ def image(input_image_path: Path, model: Groks):
     # DataManager.decode_image(grok.response.image)  # ty:ignore
 
 
-@app_new.command()
-def base(name: str = "base"):
+@app.command()
+def init(name: str = "base"):
     """create new sgrok base"""
-    # TODO: save path to directory at: ~/.local/state/sgrok/
     DataManager.create_new_base(name)
 
 
@@ -101,6 +102,12 @@ def local(path: Path = Path.cwd()):
 def total():
     """calculate and show total usage of all bases"""
     calculate_global_usage()
+
+
+@app_show.command("bases")
+def all_bases():
+    """show path and status of all bases"""
+    DataManager.show_all_bases()
 
 
 # REMOVE: "teleport to conversation"?

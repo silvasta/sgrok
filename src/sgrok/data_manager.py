@@ -2,6 +2,7 @@ import base64
 from datetime import datetime
 from pathlib import Path
 
+from rich.table import Table
 from loguru import logger
 from pick import pick
 
@@ -17,7 +18,6 @@ from .utils import print
 
 class DataManager:
     config: ConfigManager
-
     # NOTE: datetime, default name handling
     # - timestamp style from config?
     # - GLOBAL time?? for LOOP
@@ -25,19 +25,52 @@ class DataManager:
     timestamp: str = datetime.now().strftime("%y%m%d_%H%M%S")
     datestamp: str = datetime.now().strftime("%y%m%d")
     # conversationL
+    # TODO: find base home from subfolder
     base_path = Path.cwd()
+    # MOVE: define following in ConfigManager and .toml
     promt_name: str = "prompt.md"
-    local_usage_path: Path = Path("usage")  # NOTE: hide? .usage
+    local_usage_path: Path = Path("usage")
+    state_path: Path = Path.home() / ".local/state/sgrok"
+    base_list_path: Path = state_path / "base-list.txt"
+    # use this later on:
+    # config = ConfigManager()
+
     chat_topic: str | None = None
 
     def __init__(self, config=None):
         self.config: ConfigManager = config if config is not None else ConfigManager()
 
     @classmethod
+    def show_all_bases(cls):
+        """load base paths from file, check existance, print result"""
+        if not cls.base_list_path.is_file():
+            logger.error(f"No file found at: {cls.base_list_path}")
+        else:
+            table = Table(title="local bases")
+            table.add_column("Status", justify="center")
+            table.add_column("Base", style="cyan")
+            with open(cls.base_list_path, "r") as f:
+                for line in f.readlines():
+                    base_path = Path(line.strip())
+                    status: str = "✅" if base_path.is_dir() else ""
+                    table.add_row(status, str(base_path))
+            print(table)
+
+    @classmethod
+    def append_new_base_to_list(cls, new_path: Path):
+        """add new base path to file with all bases"""
+        with open(cls.base_list_path, "a") as base_list:
+            base_list.write("\n")
+            base_list.write(str(new_path))
+        logger.info(f"{new_path} added to {cls.base_list_path}")
+
+    @classmethod
     def create_new_base(cls, base_name):
         """init local folder for conversations and usage"""
         folder = cls.base_path / base_name
         folder.mkdir()
+        absolute_folder_path: Path = Path.cwd() / folder
+        cls.append_new_base_to_list(absolute_folder_path)
         prompt = folder / cls.promt_name
         prompt.touch()
         (folder / cls.local_usage_path).mkdir()
