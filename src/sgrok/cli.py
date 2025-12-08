@@ -17,12 +17,12 @@ from .utils import print
 app = typer.Typer()
 # sub command apps
 app_new = typer.Typer()
-app_run = typer.Typer()
+# app_run = typer.Typer()
 app_usage = typer.Typer()
 app_show = typer.Typer()
 app_test = typer.Typer()
 # sub command linking
-app.add_typer(app_run, name="run", help="load model, check prompt, fire")
+# app.add_typer(app_run, name="run", help="load model, check prompt, fire")
 app.add_typer(app_new, name="new", help="create new base, role or chat")
 app.add_typer(app_usage, name="usage", help="show token usage and cost")
 app.add_typer(app_show, name="show", help="display useful information")
@@ -43,23 +43,26 @@ def loop():
     # (make sgrok usable as library for the pdf process project)
 
 
-@app_run.command()
-def text(model: Groks = Groks.G4FR):
+# @app_run.command()
+def fire(model: Groks = Groks.G4FR):
     """Send and receive text prompt and response"""
     grok = sGrok(model=model)
     grok.fire()
 
 
-@app_run.command()
-def image(input_image_path: Path, model: Groks):
-    """Send and receive images"""
+# @app_run.command()
+@app.command()
+def image(input_image_paths: list[Path], model: Groks = Groks.G4FR):
+    """Send and 'receive' images"""
     # TODO: image processing
     # - img2img
     # - txt2img
-    # - img2txt
-    # - adapt/remove role
     # - which groks? select somehow
-    print("here will be image")
+    print("send image with prompt")
+    print(input_image_paths)
+    grok = sGrok(model=model)
+    grok.send_image(input_image_paths)
+
     ### ancient commands, maybe something useful?
     # grok.add_image_to_prompt(input_image_path)
     # grok.create_image()

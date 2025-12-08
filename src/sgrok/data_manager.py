@@ -193,8 +193,8 @@ class DataManager:
         """read image, transform to base64, return as string"""
         with open(image_path, "rb") as image_file:
             encoded_string = base64.b64encode(image_file.read()).decode("utf-8")
-        print("image encoded from:")
-        print(image_path, style="cyan")
+        # print("image encoded from:")
+        # print(image_path, style="cyan")
         return encoded_string
 
     @staticmethod

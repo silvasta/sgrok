@@ -193,7 +193,9 @@ class sGrok:
             user(image(image_url=f"data:image/jpeg;base64,{base64_image}"))
         )
 
-    def fire(self, ready=False):
+    def last_check(self):
+        """show prompt, ok or reload until fine or exit"""
+        ready = False
         while not ready:
             self.load_prompt()
             print(f"model is: {self.model}")
@@ -207,10 +209,34 @@ class sGrok:
                 print("see you when prompt and command chain is ready!", style="cyan")
                 return
 
+    def fire(self, ready=False):
+        """prepare and execute text prompt"""
+        if not ready:
+            self.last_check()
         self.DM.rotate_prompt()
         print("send API request now!", style="green")
         self.response = self.chat.sample()
         self.process_response()
+
+    def send_image(self, image_paths: list[Path], ready=False):
+        """prepare and execute prompt with image sending"""
+        for image_path in image_paths:
+            if not image_path.is_file():
+                logger.error(f"Invalid image path argument! {image_path}")
+                # TODO: raise error?
+                return
+            self.add_image_to_prompt(image_path)
+            print("Image added to chat:", end=" ", style="blue")
+            print(image_path, style="green")
+        print()
+        # OPTIMIZE: same as fire(), somehow combine and refractor only neccessary
+        if not ready:
+            self.last_check()
+        self.DM.rotate_prompt()
+        print("send API request now!", style="green")
+        self.response = self.chat.sample()
+        self.process_response()
+        logger.debug("succesfully sent images!")
 
     def process_response(self):
         content = self.response.content
