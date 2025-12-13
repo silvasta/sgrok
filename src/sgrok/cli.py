@@ -43,8 +43,8 @@ def loop():
     # (make sgrok usable as library for the pdf process project)
 
 
-# @app_run.command()
-def fire(model: Groks = Groks.G4FR):
+@app.command()
+def fire(model: Groks = Groks.G4):
     """Send and receive text prompt and response"""
     grok = sGrok(model=model)
     grok.fire()

@@ -6,6 +6,7 @@ readme = "README.md"
 authors = [{ name = "silvan", email = "silvasta3@gmail.com" }]
 requires-python = ">=3.13"
 dependencies = [
+  "boltons>=25.0.0",
   "dotenv>=0.9.9",
   "loguru>=0.7.3",
   "pick>=2.4.0",

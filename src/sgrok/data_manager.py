@@ -2,13 +2,13 @@ import base64
 from datetime import datetime
 from pathlib import Path
 
-from rich.table import Table
+from boltons.strutils import slugify
 from loguru import logger
 from pick import pick
+from rich.table import Table
 
 from .config_manager import ConfigManager
 from .utils import print
-
 
 # TODO: role handeling
 # - base roles in:
@@ -116,9 +116,12 @@ class DataManager:
 
     def set_topic_name(self, prompt: str):
         """use prompt title as topic name"""
-        firstline: str = prompt.split("\n")[0].strip(" #")
-        firstline = firstline.replace(" ", "-")
-        self.chat_topic = firstline
+        # TEST: check output of set_topic_name
+        firstline: str = prompt.split("\n")[0]
+        # old:
+        # firstline: str = prompt.split("\n")[0].strip(" #")
+        # firstline = firstline.replace(" ", "-")
+        self.chat_topic = slugify(firstline, delim="-")
 
     def get_topic_name(self, default_topic_name: str) -> str:
         """avoid error if topic not set"""
