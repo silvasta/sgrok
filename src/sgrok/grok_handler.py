@@ -243,26 +243,30 @@ class sGrok:
 
     def process_response(self):
         content = self.response.content
+        print("   response content:   ", style="bold cyan on white")
         print(content)
         # transform protocol buffer to dict
         usage: str = json_format.MessageToJson(self.response.usage)
-        # FIX: full response to json
         try:
-            full_response: str = json_format.MessageToJson(self.response)
-            with open("full-response_MessageToJson.json", "w") as f:
+            # TEST: so far just empty dict... {}
+            # Assuming self.response has serializable attributes
+            full_dict = {
+                k: v
+                for k, v in vars(self.response).items()
+                # TEST: if not k.startswith("_")
+            }
+            print(full_dict)
+            full_response = json.dumps(
+                full_dict, default=str, indent=2
+            )  # 'default=str' handles non-JSON types
+            print(full_response)
+            with open("full-response_dict.json", "w") as f:
                 f.write(full_response)
         except Exception as e:
-            logger.error(f"problems with full resprone to 'MessageToJson', got: {e}")
-        try:
-            full_response: str = json_format.MessageToDict(self.response)
-            with open("full-response_MessageToDict.json", "w") as f:
-                f.write(json.dumps(full_response))
-        except Exception as e:
-            logger.error(f"problems with full resprone to 'MessageToDict', got: {e}")
-        # TEST: full_response processing
+            logger.error(f"Failed to serialize response as dict: {e}")
+        # REMOVE: old full_response
         full_response: str = str(self.response)
         with open("full-response_str.json", "w") as f:
-            # INFO: current 'working' setup, it writes but probably not saved as proper .json
             f.write(full_response)
         # save results
         print("results written to:", style="cyan")
