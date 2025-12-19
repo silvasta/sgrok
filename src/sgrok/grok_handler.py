@@ -82,6 +82,7 @@ class Groks(Enum):
         total_cost = 0
         total_token = 0
         for token_name in self.get_token_names():
+            # FIX: better solution for (missing) token
             if token_name == "totalTokens":
                 print(f"total token from list: {token_usage[token_name]}")
             elif token_name == "promptTokens":
@@ -89,9 +90,11 @@ class Groks(Enum):
             else:
                 price_category: str = Groks.match_name_to_price_category(token_name)
                 token_price: float = price_list[price_category]
-                token: int = token_usage[token_name]
+                token: int = token_usage.get(token_name, 0)
                 if token_name == "promptTextTokens":
-                    cached_text_token: int = token_usage["cachedPromptTextTokens"]
+                    cached_text_token: int = token_usage.get(
+                        "cachedPromptTextTokens", 0
+                    )
                     print(f"prompt text token from list: {token}")
                     print(f"cached text token from list: {cached_text_token}")
                     token -= cached_text_token
@@ -244,8 +247,23 @@ class sGrok:
         # transform protocol buffer to dict
         usage: str = json_format.MessageToJson(self.response.usage)
         # FIX: full response to json
-        # full_response: str = json_format.MessageToJson(self.response)
+        try:
+            full_response: str = json_format.MessageToJson(self.response)
+            with open("full-response_MessageToJson.json", "w") as f:
+                f.write(full_response)
+        except Exception as e:
+            logger.error(f"problems with full resprone to 'MessageToJson', got: {e}")
+        try:
+            full_response: str = json_format.MessageToDict(self.response)
+            with open("full-response_MessageToDict.json", "w") as f:
+                f.write(json.dumps(full_response))
+        except Exception as e:
+            logger.error(f"problems with full resprone to 'MessageToDict', got: {e}")
+        # TEST: full_response processing
         full_response: str = str(self.response)
+        with open("full-response_str.json", "w") as f:
+            # INFO: current 'working' setup, it writes but probably not saved as proper .json
+            f.write(full_response)
         # save results
         print("results written to:", style="cyan")
         for path, data in zip(

@@ -44,7 +44,7 @@ def loop():
 
 
 @app.command()
-def fire(model: Groks = Groks.G4):
+def fire(model: Groks = Groks.G4FR):
     """Send and receive text prompt and response"""
     grok = sGrok(model=model)
     grok.fire()
