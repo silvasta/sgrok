@@ -28,7 +28,7 @@ class DataManager:
     # TODO: find base home from subfolder
     base_path = Path.cwd()
     # MOVE: define following in ConfigManager and .toml
-    promt_name: str = "prompt.md"
+    default_promt_name: str
     local_usage_path: Path = Path("usage")
     state_path: Path = Path.home() / ".local/state/sgrok"
     base_list_path: Path = state_path / "base-list.txt"
@@ -39,6 +39,7 @@ class DataManager:
 
     def __init__(self, config=None):
         self.config: ConfigManager = config if config is not None else ConfigManager()
+        self.default_promt_name = self.config.config["base"]["prompt_name"]
 
     @classmethod
     def show_all_bases(cls):
@@ -71,8 +72,10 @@ class DataManager:
         folder.mkdir()
         absolute_folder_path: Path = Path.cwd() / folder
         cls.append_new_base_to_list(absolute_folder_path)
-        prompt = folder / cls.promt_name
-        prompt.touch()
+        # add default empty prompt
+        (folder / cls.default_promt_name).touch()
+
+        # WARN: change to self to get path from config
         (folder / cls.local_usage_path).mkdir()
         # TODO: things for local folder
         # - logging
@@ -84,7 +87,7 @@ class DataManager:
     def create_new_chat(cls, name: str):
         """setup folder for dialog"""
         # NOTE: like rotate  prompt?
-        prompt = Path(cls.promt_name)
+        prompt = Path(cls.default_promt_name)
         prompt.touch()
 
     @staticmethod
@@ -93,7 +96,7 @@ class DataManager:
         Show all elements in to pick the new that will be set
         """
         elements: list = [e.stem for e in path.glob(pattern)]
-        # NOTE: modify picker title
+        # NOTE: modify picker title (as argument)
         title: str = "Choose a conversation that will be set:"
         option, _ = pick(elements, title)
         print(f"You chose {option}")
@@ -172,7 +175,7 @@ class DataManager:
 
     def get_base_promp_path(self) -> Path:
         """load and touch local"""
-        return self.base_path / self.promt_name
+        return self.base_path / self.default_promt_name
 
     def load_prompt(self) -> str:
         prompt_path = self.get_base_promp_path()

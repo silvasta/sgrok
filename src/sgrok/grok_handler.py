@@ -264,7 +264,7 @@ class sGrok:
                 f.write(full_response)
         except Exception as e:
             logger.error(f"Failed to serialize response as dict: {e}")
-        # REMOVE: old full_response
+        # REMOVE: old full_response (after new works!)
         full_response: str = str(self.response)
         with open("full-response_str.json", "w") as f:
             f.write(full_response)

@@ -1,16 +1,21 @@
-[default-path]
 
 # TODO:
 # - show lists with possible paths in CLI
 # - check also in local folder (".env","config.toml"?)
 # - last projects in ../state/..? done, but needs default-path
-# - state/share clear definition
 
-# config values
-main_config_from_home = ".config/sgrok/config.toml"
-local_config_path = "config.toml"
-dot_env_from_home = ".config/sgrok/.env"
-# data storage
-role_path_from_home = ".local/share/sgrok/system-role"
-full_response_path_from_home = ".local/state/sgrok/full_response"
-usage_path_from_home = ".local/state/sgrok/usage"
+[default-names]
+base_list = "base-list.txt"
+global_config = "config.toml"
+local_config = "config.toml"
+dot_env = ".env"
+[default-folder]
+global_role = "system-roles"
+local_role = "system-roles"
+full_response = "full-response"
+usage = "usage"
+# TODO: local full_response as bool option?
+[base]
+base_name = "base"
+top_folder = ".camp"
+prompt_name = "prompt.md"

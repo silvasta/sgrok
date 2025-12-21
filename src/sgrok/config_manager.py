@@ -1,4 +1,6 @@
 from pathlib import Path
+from .utils import find_project_root
+import os
 
 import toml
 from dotenv import load_dotenv
@@ -11,72 +13,114 @@ class ConfigManager:
     # config file path
     default_config_relative: str = "default-files/config.toml"
     default_config_path: Path = Path(__file__).parent / default_config_relative
-    ### config raw values
-    config: dict
+    ### raw config  values
+    config: dict = {}
     # paths
-    config_path: Path
+    data_home: Path
+    state_home: Path
+    config_home: Path
+    #
+    # config_path: Path
     dot_env_path: Path
-    role_path: Path
+    global_role_path: Path
+    local_role_path: Path
     full_response_path: Path
     usage_path: Path
 
     def __init__(self, only_paths=False):
         logger.debug("ConfigManager initialized")
+        # load different home directories from environment
+        xdg_data_home = Path(
+            os.getenv("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
+        )
+        xdg_state_home = Path(
+            os.getenv("XDG_STATE_HOME", os.path.expanduser("~/.local/state"))
+        )
+        xdg_config_home = Path(
+            os.getenv("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))
+        )
+        # set internal home directories
+        self.data_home = xdg_data_home / "sgrok"
+        self.state_home = xdg_state_home / "sgrok"
+        self.config_home = xdg_config_home / "sgrok"
         # load config files and setup config
-        config, top_config_path = self.search_config()
-        self.config = config
-        self.config_path = top_config_path
+        self.search_and_set_config()
         if not only_paths:
-            # process config values
             self.dot_env_path = self.search_dot_env_and_load()
         #  data storage
-        self.role_path = self.check_folder("role_path_from_home")
-        self.full_response_path = self.check_folder("full_response_path_from_home")
-        self.usage_path = self.check_folder("usage_path_from_home")
+        self.global_role_path = self.check_folder(self.data_home, "global_role")
+        self.full_response_path = self.check_folder(self.state_home, "full_response")
+        self.global_usage_path = self.check_folder(self.state_home, "usage")
+        # local setup in base
+        self.local_role_path = self.check_folder(self.get_camp_path(), "local_role")
+        self.global_usage_path = self.check_folder(self.get_camp_path(), "usage")
+        # local setup in base
 
-    def check_folder(self, path_name: str):
-        folder: Path = Path.home() / self.config["default-path"][path_name]
+    def check_folder(self, path: Path, name: str):
+        folder: Path = path / self.config["default-folder"][name]
         if not folder.exists():
             folder.mkdir(parents=True, exist_ok=True)
             logger.info(f"created folder at: {folder}")
         return folder
 
-    def search_config(self) -> tuple[dict, Path]:
+    def get_global_config_path(self) -> Path:
+        config_name: str = self.config["default-names"]["global_config"]
+        return self.config_home / config_name
+
+    def get_base_name(self) -> str:
+        return self.config["base"]["base_name"]
+
+    def get_camp_name(self) -> str:
+        return self.config["base"]["top_folder"]
+
+    def get_base_root(self, indicator: Path | None = None) -> Path:
+        if indicator is None:
+            indicator = Path(self.get_camp_name())
+        return find_project_root(indicator)
+
+    def get_camp_path(self) -> Path:
+        return self.get_base_root() / self.get_camp_name()
+
+    def get_local_config_path(self) -> Path:
+        config_name: str = self.config["default-names"]["local_config"]
+        return self.get_camp_path() / config_name
+
+    def search_and_set_config(self):
         """check all possible config locations and load them
         default gets overwritten from global gets overwritten from local"""
 
-        # default config (must always exist!)
-        config: dict = {}
-        self.add_config(config, self.default_config_path)
+        # DEFAULT CONFIG
+        self.add_config(self.default_config_path)
 
-        # GLOBAL, overwride current values
-        config_path = Path.home() / config["default-path"]["main_config_from_home"]
+        # GLOBAL CONFIG, overwride current values
+        config_path = self.get_global_config_path()
         if config_path.exists():
-            self.add_config(config, config_path)
+            self.add_config(config_path)
         else:
             logger.debug("no global config found")
             config_path.parent.mkdir(parents=True, exist_ok=True)
-            self.write_config(config, config_path)
+            self.write_config(self.config, config_path)
 
-        # LOCAL, overwride current values
-        local_config_path = Path(config["default-path"]["local_config_path"])
-        if local_config_path.exists():
-            config_path = local_config_path
-            self.add_config(config, config_path)
+        # LOCAL CONFIG,, overwride current values
+        config_path = self.get_local_config_path()
+        if config_path.exists():
+            self.add_config(config_path)
         else:
             logger.debug("no local config found")
-        return config, config_path
+            config_path.parent.mkdir(parents=True, exist_ok=True)
+            self.write_config(self.config, config_path)
 
-    def add_config(self, current_config: dict, next_config_path):
-        new_config: dict = self.load_config(next_config_path)
+    def add_config(self, config_to_add: Path):
+        """extends and overwrides current condfig"""
+        new_config: dict = self.load_config(config_to_add)
         for key, val in new_config.items():
-            current_config[key] = val
-        # return current_config
+            self.config[key] = val
 
     def search_dot_env_and_load(self) -> Path:
         # check local credentals first
-        local_env_path = Path(".env")
-        global_env_path = Path.home() / self.config["default-path"]["dot_env_from_home"]
+        env_name = self.config["default-names"]["dot_env"]
+        local_env_path = self.get_camp_path() / env_name
+        global_env_path = self.config_home / env_name
         if local_env_path.exists():
             logger.debug("load local .env")
             dot_env_path = local_env_path
@@ -85,7 +129,7 @@ class ConfigManager:
             dot_env_path = global_env_path
         else:
             raise FileNotFoundError("no .env file found, save in pwd or global")
-        logger.info(f"credentials loaded from {dot_env_path}")
+        logger.debug(f"credentials loaded from {dot_env_path}")
         load_dotenv(dot_env_path)
         return dot_env_path
 
@@ -99,10 +143,9 @@ class ConfigManager:
         return config
 
     @staticmethod
-    def write_config(config, config_path=None) -> None:
-        if config_path is None:
-            config_path = ConfigManager.config_path
+    def write_config(config, config_path: Path) -> None:
         with open(config_path, "w") as f:
             toml.dump(config, f)
         print("config written to:", end=" ")
+        logger.info(f"config written to {config_path}")
         print(config_path, style="green")
