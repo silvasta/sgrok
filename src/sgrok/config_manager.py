@@ -13,50 +13,75 @@ class ConfigManager:
     # config file path
     default_config_relative: str = "default-files/config.toml"
     default_config_path: Path = Path(__file__).parent / default_config_relative
-    ### raw config  values
+    # raw config values
     config: dict = {}
-    # paths
+    # home paths
     data_home: Path
     state_home: Path
     config_home: Path
-    #
-    # config_path: Path
-    dot_env_path: Path
+    # data paths
     global_role_path: Path
-    local_role_path: Path
+    global_usage_pat: Path
     full_response_path: Path
-    usage_path: Path
+    local_role_path: Path
+    local_usage_path: Path
 
     def __init__(self, only_paths=False):
+        # MOVE: move to seperate functions
         logger.debug("ConfigManager initialized")
         # load different home directories from environment
-        xdg_data_home = Path(
-            os.getenv("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
-        )
-        xdg_state_home = Path(
-            os.getenv("XDG_STATE_HOME", os.path.expanduser("~/.local/state"))
-        )
-        xdg_config_home = Path(
-            os.getenv("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))
-        )
+        _d: str = os.path.expanduser("~/.local/share")
+        xdg_data_home = Path(os.getenv("XDG_DATA_HOME", _d))
+        _d: str = os.path.expanduser("~/.local/state")
+        xdg_state_home = Path(os.getenv("XDG_STATE_HOME", _d))
+        _d: str = os.path.expanduser("~/.config")
+        xdg_config_home = Path(os.getenv("XDG_CONFIG_HOME", _d))
         # set internal home directories
+        # REMOVE: as self. variable, just function?
         self.data_home = xdg_data_home / "sgrok"
         self.state_home = xdg_state_home / "sgrok"
         self.config_home = xdg_config_home / "sgrok"
-        # load config files and setup config
-        self.search_and_set_config()
+        # DEFAULT CONFIG
+        self.add_config(self.default_config_path)
+        # check global and local, add or write
+        self.check_config(self.get_global_config_path())
+        self.check_config(self.get_local_config_path())
+        # REMOVE: only_paths, still needed? why not load/check for dotenv?
         if not only_paths:
-            self.dot_env_path = self.search_dot_env_and_load()
-        #  data storage
+            local_env_path = self.get_camp_path() / self.get_env_name()
+            global_env_path = self.config_home / self.get_env_name()
+            if not (
+                self.search_and_load_dot_env(local_env_path)
+                and self.search_and_load_dot_env(global_env_path)
+            ):
+                logger.warning("no credentials loaded")
+
+        #  global data storage
         self.global_role_path = self.check_folder(self.data_home, "global_role")
-        self.full_response_path = self.check_folder(self.state_home, "full_response")
         self.global_usage_path = self.check_folder(self.state_home, "usage")
+        self.full_response_path = self.check_folder(self.state_home, "full_response")
         # local setup in base
         self.local_role_path = self.check_folder(self.get_camp_path(), "local_role")
-        self.global_usage_path = self.check_folder(self.get_camp_path(), "usage")
-        # local setup in base
+        self.local_usage_path = self.check_folder(self.get_camp_path(), "usage")
 
-    def check_folder(self, path: Path, name: str):
+    def check_config(self, config_path: Path):
+        """add config from path, if not exists creates default/current config"""
+        if config_path.exists():
+            self.add_config(config_path)
+        else:
+            logger.debug(f"no config found: {config_path}")
+            config_path.parent.mkdir(parents=True, exist_ok=True)
+            # write default/current config to missing file
+            self.write_config(self.config, config_path)
+
+    def add_config(self, config_to_add: Path):
+        """extends and overwrides current config"""
+        new_config: dict = self.load_config(config_to_add)
+        for key, val in new_config.items():
+            self.config[key] = val
+
+    def check_folder(self, path: Path, name: str) -> Path:
+        """loads path from config dict and creates folder if not exists"""
         folder: Path = path / self.config["default-folder"][name]
         if not folder.exists():
             folder.mkdir(parents=True, exist_ok=True)
@@ -66,6 +91,10 @@ class ConfigManager:
     def get_global_config_path(self) -> Path:
         config_name: str = self.config["default-names"]["global_config"]
         return self.config_home / config_name
+
+    def get_local_config_path(self) -> Path:
+        config_name: str = self.config["default-names"]["local_config"]
+        return self.get_camp_path() / config_name
 
     def get_base_name(self) -> str:
         return self.config["base"]["base_name"]
@@ -81,57 +110,18 @@ class ConfigManager:
     def get_camp_path(self) -> Path:
         return self.get_base_root() / self.get_camp_name()
 
-    def get_local_config_path(self) -> Path:
-        config_name: str = self.config["default-names"]["local_config"]
-        return self.get_camp_path() / config_name
+    def get_env_name(self) -> str:
+        return self.config["default-names"]["dot_env"]
 
-    def search_and_set_config(self):
-        """check all possible config locations and load them
-        default gets overwritten from global gets overwritten from local"""
-
-        # DEFAULT CONFIG
-        self.add_config(self.default_config_path)
-
-        # GLOBAL CONFIG, overwride current values
-        config_path = self.get_global_config_path()
-        if config_path.exists():
-            self.add_config(config_path)
-        else:
-            logger.debug("no global config found")
-            config_path.parent.mkdir(parents=True, exist_ok=True)
-            self.write_config(self.config, config_path)
-
-        # LOCAL CONFIG,, overwride current values
-        config_path = self.get_local_config_path()
-        if config_path.exists():
-            self.add_config(config_path)
-        else:
-            logger.debug("no local config found")
-            config_path.parent.mkdir(parents=True, exist_ok=True)
-            self.write_config(self.config, config_path)
-
-    def add_config(self, config_to_add: Path):
-        """extends and overwrides current condfig"""
-        new_config: dict = self.load_config(config_to_add)
-        for key, val in new_config.items():
-            self.config[key] = val
-
-    def search_dot_env_and_load(self) -> Path:
+    def search_and_load_dot_env(self, env_path: Path) -> bool:
         # check local credentals first
-        env_name = self.config["default-names"]["dot_env"]
-        local_env_path = self.get_camp_path() / env_name
-        global_env_path = self.config_home / env_name
-        if local_env_path.exists():
-            logger.debug("load local .env")
-            dot_env_path = local_env_path
-        elif global_env_path.exists():
-            logger.debug("load global .env")
-            dot_env_path = global_env_path
+        if env_path.exists():
+            load_dotenv(env_path)
+            logger.debug(f"loaded credentials from {env_path}")
+            return True
         else:
-            raise FileNotFoundError("no .env file found, save in pwd or global")
-        logger.debug(f"credentials loaded from {dot_env_path}")
-        load_dotenv(dot_env_path)
-        return dot_env_path
+            logger.debug(f"no credentals at: {env_path}")
+            return False
 
     @staticmethod
     def load_config(config_path) -> dict:

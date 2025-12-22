@@ -160,6 +160,7 @@ def config(model: Groks = Groks.G41FR):
     """just the current ongoing test"""
     config = ConfigManager()
     print(vars(config))
+    print(config.config)
 
 
 @app_test.command()
