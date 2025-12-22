@@ -22,10 +22,17 @@ class ConfigManager:
     config_home: Path
     # data paths
     global_role_path: Path
-    global_usage_pat: Path
+    global_usage_path: Path
     full_response_path: Path
+    # config paths
+    # if cwd inside base, locals available
+    inside_base: bool
+    base_path: Path
+    # data paths
     local_role_path: Path
     local_usage_path: Path
+    # config paths
+    local_config_path: Path
 
     def __init__(self, only_paths=False):
         # MOVE: move to seperate functions
@@ -46,25 +53,28 @@ class ConfigManager:
         self.add_config(self.default_config_path)
         # check global and local, add or write
         self.check_config(self.get_global_config_path())
-        self.check_config(self.get_local_config_path())
+        # TODO: dont create config when not inside base?
+        inside_base = self.set_base_root_if_inside()
+        if inside_base:
+            self.check_config(self.get_local_config_path())
         # REMOVE: only_paths, still needed? why not load/check for dotenv?
         if not only_paths:
-            local_env_path = self.get_camp_path() / self.get_env_name()
+            possible_env_paths: list[Path] = [Path(".env")]
+            if inside_base:
+                local_env_path = self.get_camp_path() / self.get_env_name()
+                possible_env_paths += [local_env_path]
             global_env_path = self.config_home / self.get_env_name()
-            if not (
-                self.search_and_load_dot_env(local_env_path)
-                and self.search_and_load_dot_env(global_env_path)
-            ):
+            possible_env_paths += [global_env_path]
+            if not (self.search_and_load_dot_env(x) for x in possible_env_paths):
                 logger.warning("no credentials loaded")
-
         #  global data storage
         self.global_role_path = self.check_folder(self.data_home, "global_role")
         self.global_usage_path = self.check_folder(self.state_home, "usage")
         self.full_response_path = self.check_folder(self.state_home, "full_response")
         # local setup in base
-        # TODO: dont create folders when not inside base?
-        self.local_role_path = self.check_folder(self.get_camp_path(), "local_role")
-        self.local_usage_path = self.check_folder(self.get_camp_path(), "usage")
+        if inside_base:
+            self.local_role_path = self.check_folder(self.get_camp_path(), "local_role")
+            self.local_usage_path = self.check_folder(self.get_camp_path(), "usage")
 
     def check_config(self, config_path: Path):
         """add config from path, if not exists creates default/current config"""
@@ -95,6 +105,8 @@ class ConfigManager:
         return self.config_home / config_name
 
     def get_local_config_path(self) -> Path:
+        if not self.inside_base:
+            raise ValueError("needs to be inside base for local config")
         config_name: str = self.config["default-names"]["local_config"]
         return self.get_camp_path() / config_name
 
@@ -105,19 +117,23 @@ class ConfigManager:
     def get_camp_name(self) -> str:
         return self.config["base"]["top_folder"]
 
-    def get_base_root(self, indicator: Path | None = None) -> Path:
-        if indicator is None:
-            indicator = Path(self.get_camp_name())
-        # TODO: dont create folders when not inside base?
-        return find_project_root(indicator)
+    def set_base_root_if_inside(self) -> bool:
+        base_root: Path | None = find_project_root(self.get_camp_name())
+        if base_root is None:
+            self.inside_base = False
+        else:
+            self.inside_base = True
+            self.base_path: Path = base_root
+        return self.inside_base
 
     def get_camp_path(self) -> Path:
-        return self.get_base_root() / self.get_camp_name()
+        return self.base_path / self.get_camp_name()
 
     def get_env_name(self) -> str:
         return self.config["default-names"]["dot_env"]
 
     def get_default_prompt_name(self) -> str:
+        print(self.config["default-names"])
         return self.config["default-names"]["prompt_name"]
 
     def get_base_list_path(self) -> Path:
@@ -131,7 +147,7 @@ class ConfigManager:
             logger.debug(f"loaded credentials from {env_path}")
             return True
         else:
-            logger.debug(f"no credentals at: {env_path}")
+            logger.debug(f"no credentials at: {env_path}")
             return False
 
     @staticmethod
@@ -150,6 +166,7 @@ class ConfigManager:
             path = self.get_global_config_path()
         else:
             logger.error(f"wrong argument {location}")
+            raise ValueError("need 'local' or 'global'")
         self.write_config(self.config, path)
 
     @staticmethod

@@ -17,7 +17,7 @@ def nothing(tokens):
         print(val, style="bold cyan")
 
 
-def find_project_root(indicator: Path) -> Path:
+def find_project_root(indicator: Path | str) -> Path | None:
     """find root from nested path"""
     execution_dir = Path.cwd()
     # iterate upwards
@@ -29,8 +29,7 @@ def find_project_root(indicator: Path) -> Path:
     if current_dir == Path("/"):
         # message if arrive at top root
         print("Project root not found!")
-        print(f"return [cwd = {current_dir}] as project root")
-        return execution_dir
+        return None
     else:
         # project root according to indicator
         return current_dir

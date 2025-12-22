@@ -1,4 +1,5 @@
 import base64
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -48,29 +49,29 @@ class DataManager:
                     table.add_row(status, str(base_path))
             print(table)
 
-    @classmethod
-    def append_new_base_to_list(cls, new_path: Path):
+    def append_new_base_to_list(self, new_path: Path):
         """add new base path to file with all bases"""
         # TODO: check for double entries! altough should not exist
-        with open(cls.base_list_path, "a") as base_list:
+        with open(self.config.get_base_list_path(), "a") as base_list:
             base_list.write("\n")
             base_list.write(str(new_path))
-        logger.info(f"{new_path} added to {cls.base_list_path}")
+        logger.info(f"{new_path} added to {self.config.get_base_list_path()}")
 
     def create_new_base(self, base_name):
         """init local folder for conversations and usage"""
+        # WARN: if base exists?
         base_path: Path = Path.cwd() / base_name
         base_path.mkdir()
+        # move inside directory, needed for ConfigManager
+        os.chdir(base_path)
+        # create top_folder (.camp), flag for local environment
+        Path(self.config.get_camp_name()).mkdir()
+        # creates all new folders at re-init
+        self.config = ConfigManager()
+        # create empty default prompt
+        Path(self.config.get_default_prompt_name()).touch()
         # update base list
         self.append_new_base_to_list(base_path)
-        # add default empty prompt
-        (base_path / self.config.get_default_prompt_name()).touch()
-        # inside top_folder / (.camp )
-        self.config.write_current_config()
-        # create folders
-        self.config.local_role_path.mkdir()
-        self.config.local_usage_path.mkdir()
-        # NOTE: logging?
         print("new base created!", style="green")
 
     @classmethod
