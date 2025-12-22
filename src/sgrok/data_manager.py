@@ -18,39 +18,30 @@ from .utils import print
 
 class DataManager:
     config: ConfigManager
-    # NOTE: datetime, default name handling
-    # - timestamp style from config?
-    # - GLOBAL time?? for LOOP
-    timestamp_long: str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    timestamp: str = datetime.now().strftime("%y%m%d_%H%M%S")
-    datestamp: str = datetime.now().strftime("%y%m%d")
-    # conversationL
-    # TODO: find base home from subfolder
-    base_path = Path.cwd()
-    # MOVE: define following in ConfigManager and .toml
-    default_promt_name: str
-    local_usage_path: Path = Path("usage")
-    state_path: Path = Path.home() / ".local/state/sgrok"
-    base_list_path: Path = state_path / "base-list.txt"
-    # use this later on:
-    # config = ConfigManager()
-
+    start_time: datetime
+    timestamp_long: str
+    timestamp: str
+    datestamp: str
     chat_topic: str | None = None
 
-    def __init__(self, config=None):
+    def __init__(self, config: ConfigManager | None = None):
         self.config: ConfigManager = config if config is not None else ConfigManager()
-        self.default_promt_name = self.config.config["base"]["prompt_name"]
+        self.start_time = datetime.now()
+        # Note: timestamp format from config?
+        self.timestamp_long: str = self.start_time.strftime("%Y-%m-%d_%H-%M-%S")
+        self.timestamp: str = self.start_time.strftime("%y%m%d-%H%M%S")
+        self.datestamp: str = self.start_time.strftime("%y%m%d")
 
-    @classmethod
-    def show_all_bases(cls):
+    def show_all_bases(self):
         """load base paths from file, check existance, print result"""
-        if not cls.base_list_path.is_file():
-            logger.error(f"No file found at: {cls.base_list_path}")
+        file_path = self.config.get_base_list_path()
+        if not file_path.is_file():
+            logger.error(f"No file found at: {file_path}")
         else:
             table = Table(title="local bases")
             table.add_column("Status", justify="center")
             table.add_column("Base", style="cyan")
-            with open(cls.base_list_path, "r") as f:
+            with open(file_path, "r") as f:
                 for line in f.readlines():
                     base_path = Path(line.strip())
                     status: str = "✅" if base_path.is_dir() else ""
@@ -60,27 +51,26 @@ class DataManager:
     @classmethod
     def append_new_base_to_list(cls, new_path: Path):
         """add new base path to file with all bases"""
+        # TODO: check for double entries! altough should not exist
         with open(cls.base_list_path, "a") as base_list:
             base_list.write("\n")
             base_list.write(str(new_path))
         logger.info(f"{new_path} added to {cls.base_list_path}")
 
-    @classmethod
-    def create_new_base(cls, base_name):
+    def create_new_base(self, base_name):
         """init local folder for conversations and usage"""
-        folder = cls.base_path / base_name
-        folder.mkdir()
-        absolute_folder_path: Path = Path.cwd() / folder
-        cls.append_new_base_to_list(absolute_folder_path)
+        base_path: Path = Path.cwd() / base_name
+        base_path.mkdir()
+        # update base list
+        self.append_new_base_to_list(base_path)
         # add default empty prompt
-        (folder / cls.default_promt_name).touch()
-
-        # WARN: change to self to get path from config
-        (folder / cls.local_usage_path).mkdir()
-        # TODO: things for local folder
-        # - logging
-        # - usage
-        # - and more...
+        (base_path / self.config.get_default_prompt_name()).touch()
+        # inside top_folder / (.camp )
+        self.config.write_current_config()
+        # create folders
+        self.config.local_role_path.mkdir()
+        self.config.local_usage_path.mkdir()
+        # NOTE: logging?
         print("new base created!", style="green")
 
     @classmethod

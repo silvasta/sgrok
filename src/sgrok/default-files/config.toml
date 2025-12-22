@@ -9,6 +9,7 @@ base_list = "base-list.txt"
 global_config = "config.toml"
 local_config = "config.toml"
 dot_env = ".env"
+prompt_name = "prompt.md"
 [default-folder]
 global_role = "system-roles"
 local_role = "system-roles"
@@ -16,6 +17,6 @@ full_response = "full-response"
 usage = "usage"
 # TODO: local full_response as bool option?
 [base]
+# NOTE: unused? default from cli? change for different base name!
 base_name = "base"
 top_folder = ".camp"
-prompt_name = "prompt.md"

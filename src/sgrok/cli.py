@@ -35,7 +35,7 @@ def main() -> None:
 @app.command()
 def init(name: str = "base"):
     """create new sgrok base"""
-    DataManager.create_new_base(name)
+    DataManager().create_new_base(name)
 
 
 @app.command()
@@ -56,7 +56,8 @@ def loop():
 
 # @app_run.command()
 @app.command()
-def image(input_image_paths: list[Path], model: Groks = Groks.G4FR):
+# WARN: combine with fire, check default None
+def image(input_image_paths: list[Path] | None = None, model: Groks = Groks.G4FR):
     """Send and 'receive' images"""
     # TODO: image processing
     # - img2img
@@ -104,7 +105,7 @@ def usage_from_path(path: Path = Path.cwd(), all: bool = False):
 @app_show.command("bases")
 def all_bases():
     """show path and status of all bases"""
-    DataManager.show_all_bases()
+    DataManager().show_all_bases()
 
 
 # REMOVE: "teleport to conversation"?
@@ -161,6 +162,12 @@ def config(model: Groks = Groks.G41FR):
     config = ConfigManager()
     print(vars(config))
     print(config.config)
+
+
+@app_test.command()
+def dm(model: Groks = Groks.G41FR):
+    """test DataManager"""
+    print(DataManager.timestamp)
 
 
 @app_test.command()

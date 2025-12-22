@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 from .utils import find_project_root
 import os
 
@@ -61,6 +62,7 @@ class ConfigManager:
         self.global_usage_path = self.check_folder(self.state_home, "usage")
         self.full_response_path = self.check_folder(self.state_home, "full_response")
         # local setup in base
+        # TODO: dont create folders when not inside base?
         self.local_role_path = self.check_folder(self.get_camp_path(), "local_role")
         self.local_usage_path = self.check_folder(self.get_camp_path(), "usage")
 
@@ -97,6 +99,7 @@ class ConfigManager:
         return self.get_camp_path() / config_name
 
     def get_base_name(self) -> str:
+        # NOTE: unused? default cli? change for different base name!
         return self.config["base"]["base_name"]
 
     def get_camp_name(self) -> str:
@@ -105,6 +108,7 @@ class ConfigManager:
     def get_base_root(self, indicator: Path | None = None) -> Path:
         if indicator is None:
             indicator = Path(self.get_camp_name())
+        # TODO: dont create folders when not inside base?
         return find_project_root(indicator)
 
     def get_camp_path(self) -> Path:
@@ -112,6 +116,13 @@ class ConfigManager:
 
     def get_env_name(self) -> str:
         return self.config["default-names"]["dot_env"]
+
+    def get_default_prompt_name(self) -> str:
+        return self.config["default-names"]["prompt_name"]
+
+    def get_base_list_path(self) -> Path:
+        base_list_name = self.config["default-names"]["base_list"]
+        return self.data_home / base_list_name
 
     def search_and_load_dot_env(self, env_path: Path) -> bool:
         # check local credentals first
@@ -131,6 +142,15 @@ class ConfigManager:
             config = toml.load(f)
         logger.info(f"config loaded from: {config_path}")
         return config
+
+    def write_current_config(self, location=Literal["local", "global"]):
+        if location == "local":
+            path = self.get_local_config_path()
+        elif location == "global":
+            path = self.get_global_config_path()
+        else:
+            logger.error(f"wrong argument {location}")
+        self.write_config(self.config, path)
 
     @staticmethod
     def write_config(config, config_path: Path) -> None:
