@@ -45,6 +45,12 @@ def fire(model: Groks = Groks.G4FR):
     grok.fire()
 
 
+@app_new.command()
+def tree():
+    """extend tree"""
+    DataManager().extend_tree()
+
+
 @app.command()
 def loop():
     """launch pipeline (Coming Soon)"""
@@ -68,24 +74,17 @@ def image(input_image_paths: list[Path] | None = None, model: Groks = Groks.G4FR
     grok = sGrok(model=model)
     grok.send_image(input_image_paths)
 
-    ### ancient commands, maybe something useful?
-    # grok.add_image_to_prompt(input_image_path)
-    # grok.create_image()
-    # DataManager.decode_image(grok.response.image)  # ty:ignore
 
-
-@app_new.command()
-def tree(conversation_name):
-    """create new conversation"""
-    # TODO: create "new conversation" function
-    # - use ID, somehow save intermediate state
+@app_new.command("tree")
+def new_tree(tree_name="tree"):
+    """create new tree or extend"""
+    DataManager().create_new_tree(tree_name)
 
 
 @app_new.command()
 def role(conversation_name):
     """create new role, stored {global|local}"""
     # TODO: create "new role" function
-    # - folder for {global|local} roles
 
 
 @app.command("usage")
@@ -108,26 +107,12 @@ def all_bases():
     DataManager().show_all_bases()
 
 
-# REMOVE: "teleport to conversation"?
-# replace set with something
-# @app.command()
-# def set():
-#     """set conversation"""
-#     conversation = DataManager.pick_conversation()
-#     DataManager.set_conversation(conversation)
-#     print("set conversation to:")
-#     print(DataManager.conversation, style="cyan")
-
-
 @app_test.command("image")
 def test_image():
-    """
-    encode / decode base64 works
-    """
+    """encode/decode base64 string image"""
+    image_path = "/home/silvan/PolyBox/Pictures/square/kolloseo.jpg"
     # encode
-    image_string = DataManager.encode_image(
-        Path("/home/silvan/PolyBox/Pictures/square/kolloseo.jpg")
-    )
+    image_string = DataManager.encode_image(Path(image_path))
     # decode
     DataManager.decode_image(image_string)
 
@@ -150,10 +135,15 @@ def test_grok(model: Groks = Groks.G41FR):
     print(model.calculate_single_usage(token_usage))
 
 
-@app_test.command()
-def folder():
+@app_test.command("pick")
+def folder_pick():
     """pick from folder"""
     DataManager.pick_from_folder(Path.cwd())
+
+
+@app_test.command("role")
+def pick_role():
+    DataManager().pick_role()
 
 
 @app_test.command()
@@ -173,6 +163,4 @@ def dm(model: Groks = Groks.G41FR):
 @app_test.command()
 def test(model: Groks = Groks.G41FR):
     """just the current ongoing test"""
-    # config = ConfigManager()
-    # sgrok = sGrok(model)
-    print(DataManager.timestamp)
+    print(DataManager().extend_tree("tepppt", "test"))

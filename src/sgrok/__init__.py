@@ -4,13 +4,6 @@ from loguru import logger
 # - multi conversation
 #   - tree
 #   - id management
-# - base creation and handling
-#   - base/.camp
-#   - base/.sgrok
-#   - .sgrok_config.toml,
-#   - collect all local utils
-#   - role
-#   - chattree
 # - usage
 # - image
 # - print

@@ -183,6 +183,7 @@ class sGrok:
         print("...succesfully created chat!", style="green")
 
     def attach_role(self, role):
+        # HACK: dont attach when?
         role_description = self.DM.load_system_role(role)
         self.chat.append(system(role_description))
 

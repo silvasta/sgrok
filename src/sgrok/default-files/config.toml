@@ -10,6 +10,7 @@ global_config = "config.toml"
 local_config = "config.toml"
 dot_env = ".env"
 prompt_name = "prompt.md"
+tree_file_name = ".tree.json"
 [default-folder]
 global_role = "system-roles"
 local_role = "system-roles"

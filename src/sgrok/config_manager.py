@@ -133,12 +133,15 @@ class ConfigManager:
         return self.config["default-names"]["dot_env"]
 
     def get_default_prompt_name(self) -> str:
-        print(self.config["default-names"])
+        # print(self.config["default-names"])
         return self.config["default-names"]["prompt_name"]
 
     def get_base_list_path(self) -> Path:
         base_list_name = self.config["default-names"]["base_list"]
         return self.data_home / base_list_name
+
+    def get_tree_file_name(self) -> str:
+        return self.config["default-names"]["tree_file_name"]
 
     def search_and_load_dot_env(self, env_path: Path) -> bool:
         # check local credentals first
