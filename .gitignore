@@ -8,7 +8,15 @@ wheels/
 
 # Virtual environments
 .venv
-debug.log
 
 # sgrok
 base
+
+# backup 
+old*
+*.bak
+
+# project dir
+data
+logs
+plots

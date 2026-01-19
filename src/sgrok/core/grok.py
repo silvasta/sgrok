@@ -1,5 +1,4 @@
 import json
-from .config_manager import ConfigManager
 import os
 from enum import Enum
 from pathlib import Path
@@ -11,8 +10,9 @@ from xai_sdk import Client
 from xai_sdk.chat import Response, image, system, user
 from xai_sdk.sync.chat import Chat
 
-from .data_manager import DataManager
-from .utils import print
+from ..utils.config_manager import ConfigManager
+from ..utils.data_manager import DataManager
+from ..utils.print import printer
 
 
 class Groks(Enum):
@@ -128,8 +128,8 @@ def calculate_folder_usage(folder_path: Path = Path.cwd()) -> tuple[float, int]:
         total_token += token
         usage_count += 1
     print()
-    print("usage per folder", style="bold white on cyan")
-    print(f"{total_token=}", style="bold cyan on white")
+    print("usage per folder")  # , style="bold white on cyan")
+    print(f"{total_token=}")  # , style="bold cyan on white")
     print(f"{total_cost=:.3f}")
     print(f"{usage_count=}")
     return total_cost, total_token
@@ -140,9 +140,9 @@ def calculate_local_usage(folder_path: Path = Path.cwd()) -> tuple[float, int]:
     # - find base root
     # - find usage from base root
     if len(list(folder_path.glob("*.json"))) == 0:
-        print("no usage files in current folder", style="yellow")
+        print("no usage files in current folder")  # , style="yellow")
     if (folder_path / "usage").is_dir():
-        print("found usage folder", style="green")
+        print("found usage folder")  # , style="green")
         folder_path = folder_path / "usage"
     return calculate_folder_usage(folder_path)
 

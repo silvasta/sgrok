@@ -1,7 +1,7 @@
 [project]
 name = "sgrok"
-version = "0.2.1"
-description = "cli tool that handles grok api calls including data management"
+version = "0.3.0a1"
+description = "cli tool for calling LLMs like grok, optimized for data handling"
 readme = "README.md"
 authors = [{ name = "silvan", email = "silvasta3@gmail.com" }]
 requires-python = ">=3.13"
@@ -12,6 +12,7 @@ dependencies = [
   "pick>=2.4.0",
   "protobuf>=6.33.1",
   "rich>=14.1.0",
+  "textual>=7.3.0",
   "toml>=0.10.2",
   "typer>=0.19.2",
   "xai-sdk>=1.2.0",
@@ -21,5 +22,11 @@ dependencies = [
 sgrok = "sgrok.cli:main"
 
 [build-system]
-requires = ["uv_build>=0.9.1,<0.10.0"]
+requires = ["uv_build>=0.9.11,<0.10.0"]
 build-backend = "uv_build"
+
+[tool.sgrok.logging]
+level = "INFO"
+file_name = "sgrok.log"
+rotation = "1 MB"
+retention = "1 month"

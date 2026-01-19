@@ -10,7 +10,8 @@ from pick import pick
 from rich.table import Table
 
 from .config_manager import ConfigManager
-from .utils import find_project_root, print
+from .path import find_project_root
+from .print import printer
 
 
 class DataManager:
@@ -25,8 +26,7 @@ class DataManager:
     tree_root: Path
     tree_file_path: Path
 
-    def __init__(self, config: ConfigManager | None = None):
-        self.config: ConfigManager = config if config is not None else ConfigManager()
+    def __init__(self, config: ConfigManager):
         self.start_time = datetime.now()
         # Note: timestamp format from config?
         self.timestamp_long: str = self.start_time.strftime("%Y-%m-%d_%H-%M-%S")
@@ -49,7 +49,7 @@ class DataManager:
         Path(self.config.get_default_prompt_name()).touch()
         # update base list
         self.append_new_base_to_list(base_path)
-        print("new base created!", style="green")
+        printer.green("new base created!")
 
     def append_new_base_to_list(self, new_path: Path):
         """add new base path to file with all bases"""
@@ -142,7 +142,7 @@ class DataManager:
         title: str = "Choose a Role: "
         option, index = pick([format(e) for e in elements], title)
         print("Role will be set to:", end=" ")
-        print(f" {option} ", style="bold white on green")
+        printer.cyan(f" {option} ")
         print(elements[index])
         return option
 
@@ -226,9 +226,9 @@ class DataManager:
         with open(prompt_path) as f:
             prompt = f.read()
         self.set_topic_name(prompt)
-        print("prompt:", style="blue")
+        printer.cyan("prompt:")
         print(prompt)
-        print("prompt path:", style="blue", end=" ")
+        print("prompt path:", end=" ")
         print(prompt_path)
         return prompt
 
@@ -253,7 +253,7 @@ class DataManager:
         if output_path is None:
             output_path = "got_this.png"
         print("write image to:")
-        print(output_path, style="cyan")
+        printer.cyan(output_path)
         # FIX: error while saving...
         # Remove data URI prefix if present
         # if base64_string.startswith("data:image"):
@@ -262,4 +262,4 @@ class DataManager:
         # Write bytes to image file
         with open(output_path, "wb") as image_file:
             image_file.write(image_data)
-        print("image decoded", style="green")
+        printer.green("image decoded")
