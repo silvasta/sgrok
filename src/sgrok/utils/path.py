@@ -1,7 +1,8 @@
-import tomllib
 import os
+import tomllib
 from functools import lru_cache
 from pathlib import Path
+from types import SimpleNamespace
 
 
 def recursive_root(path: Path, indicator: str) -> Path | None:
@@ -20,7 +21,6 @@ def find_project_root(indicator: Path | str = "pyproject.toml") -> Path:
     search_result: Path | None = recursive_root(Path.cwd(), str(indicator))
 
     if search_result:
-        print("Found project root at:", search_result)
         return search_result
     else:
         print(f"Failed with indicator: {indicator}")
@@ -37,24 +37,32 @@ def load_toml(toml_path: Path) -> dict:
     """Reads and caches a toml file"""
     if not toml_path.exists():
         raise FileNotFoundError(f"Invalid {toml_path=}")
-    with open(toml_path, "rb") as f:
-        return tomllib.load(f)
+    with open(toml_path, "rb") as file:
+        return tomllib.load(file)
 
 
-def toml_meta(toml_path: Path, key: str, default=None):
-    """Fetches metadata from the [project] section in pyproject.toml"""
-    return pyproject_toml().get("project", {}).get(key, default)
+def dict_to_sns(data: dict):
+    """Transform nested dict to SimpleNamespace with dot acces
+    e.g., value = key.B.result[0]"""
+    if isinstance(data, dict):
+        # Recursively convert all values in the dictionary
+        return SimpleNamespace(**{k: dict_to_sns(v) for k, v in data.items()})
+    elif isinstance(data, list):
+        # Recursively convert items in lists (in case they contain dicts)
+        return [dict_to_sns(i) for i in data]
+    else:
+        return data
 
 
-def toml_section(toml_path: Path, section: str):
-    """Fetches a setting from [tool.PROJECT_NAME.{section}]."""
-    project_name: str = pyproject_name()
-    return pyproject_toml().get("tool", {}).get(project_name, {}).get(section, {})
+def pyproject_path() -> Path:
+    """Path to own pyproject.toml file"""
+    return find_project_root() / "pyproject.toml"
 
 
-def toml_setting(toml_path: Path, section: str, key: str, default=None):
-    """Fetches a key from [tool.PROJECT_NAME.{section}]."""
-    return pyproject_section(section).get(key, default)
+def pyproject_log_section() -> SimpleNamespace:
+    pyproject: SimpleNamespace = pyproject_sns()
+    tool_project_section: SimpleNamespace = getattr(pyproject.tool, pyproject_name())
+    return tool_project_section.logging
 
 
 @lru_cache(maxsize=1)
@@ -63,27 +71,13 @@ def pyproject_toml() -> dict:
     return load_toml(pyproject_path())
 
 
-def pyproject_path() -> Path:
-    """Path to own pyproject.toml file"""
-    return find_project_root() / "pyproject.toml"
+def pyproject_sns() -> SimpleNamespace:
+    """Load toml file and transform into SimpleNamespace wiht dot acces"""
+    toml: dict = pyproject_toml()
+    return dict_to_sns(toml)
 
 
-def pyproject_meta(key: str, default=None):
+def pyproject_name() -> str:
     """Fetches metadata from the [project] section in pyproject.toml"""
-    return pyproject_toml().get("project", {}).get(key, default)
-
-
-def pyproject_name():
-    """Fetches metadata from the [project] section in pyproject.toml"""
-    return pyproject_meta(key="name")
-
-
-def pyproject_section(section: str):
-    """Fetches a setting from [tool.PROJECT_NAME.{section}]."""
-    project_name: str = pyproject_name()
-    return pyproject_toml().get("tool", {}).get(project_name, {}).get(section, {})
-
-
-def pyproject_setting(section: str, key: str, default=None):
-    """Fetches a key from [tool.PROJECT_NAME.{section}]."""
-    return pyproject_section(section).get(key, default)
+    pyproject: SimpleNamespace = pyproject_sns()
+    return pyproject.project.name  # WARN: error not catched

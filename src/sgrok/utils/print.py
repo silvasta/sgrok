@@ -3,17 +3,38 @@ from rich.markdown import Markdown
 
 
 class Printer:
-    def __init__(self):
+    def __init__(self, colors: dict[str, str]):
+        self._colors: dict[str, str] = colors
         self.console = Console()
 
-    def title(self, md_text: str) -> None:
+    def title(self, text: str) -> None:
+        """print H1 cyan"""
         self.console.print(
             Markdown(
-                f"# {md_text}",
+                f"# {text}",
             ),
             justify="center",
             style="bold white on cyan",
-            # style="bold cyan on white",
+        )
+
+    def success(self, text: str) -> None:
+        """print H2 green"""
+        self.console.print(
+            Markdown(
+                f"## {text}",
+            ),
+            justify="center",
+            style="bold white on green",
+        )
+
+    def fail(self, text: str) -> None:
+        """print H2 red"""
+        self.console.print(
+            Markdown(
+                f"## {text}",
+            ),
+            justify="center",
+            style="bold white on red",
         )
 
     def md_text(self, md_text: str) -> None:
@@ -23,17 +44,44 @@ class Printer:
             ),
             justify="left",
             style="cyan",
-            # style="bold cyan on white",
         )
 
-    def cyan(self, text) -> None:
-        self.console.print(text, style="cyan")
 
-    def green(self, text) -> None:
-        self.console.print(text, style="green")
+# PARAM: print colors
+colors: dict[str, str] = {
+    "black": "black on white",
+    "blue": "blue",
+    "cyan": "cyan",
+    "green": "green",
+    "magenta": "magenta",
+    "white": "white",
+    "yellow": "yellow",
+}
 
-    def magenta(self, text) -> None:
-        self.console.print(text, style="magenta")
+
+def color_factory(field_name):
+    def prop(self, text: str) -> None:
+        color: str = self._colors.get(field_name)
+        self.console.print(text, style=color)
+
+    return prop
 
 
-printer = Printer()
+for color in colors.keys():
+    # Use setattr to attach the property to the CLASS, not the instance
+    setattr(Printer, color, color_factory(color))
+
+
+def try_colors():
+    p = Printer(colors)
+    p.success("color test")
+    p.blue("blue")
+    p.black("black on white")
+    p.white("white")
+    p.fail("color test")
+
+
+# REMOVE:
+try_colors()
+
+printer = Printer(colors)

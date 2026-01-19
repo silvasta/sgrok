@@ -1,20 +1,23 @@
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 from rich.console import Console
 from rich.panel import Panel
 
-from ..utils import find_project_root
 
-LOGFILENAME = "grab-moodle.log"
+from ..utils.path import find_project_root, pyproject_log_section
 
 
 def main():
-    """The entry point function."""
-    root = find_project_root()
-    # TODO: read LOGFILENAME from pyproject.toml (or env, or...)
-    log_path = root / "logs" / LOGFILENAME
+    """Show tail log display"""
+
+    root: Path = find_project_root("pyproject.toml")
+
+    log_config: SimpleNamespace = pyproject_log_section()
+    # PARAM: log dir relative path from root
+    log_path: Path = root / "logs" / log_config.file_name
 
     if not log_path.exists():
         print(f"No log file found at {log_path}")
@@ -47,15 +50,13 @@ def tail_log(log_path: str):
 
                 # Simple coloring based on Loguru levels
                 if "DEBUG" in line:
-                    console.print(line.strip(), style="bold yellow")
+                    console.print(line.strip(), style="grey50")
                 elif "INFO" in line:
-                    console.print(line.strip(), style="bold white")
+                    console.print(line.strip(), style="green")
                 elif "WARNING" in line:
-                    console.print(line.strip(), style="bold magenta")
+                    console.print(line.strip(), style="yellow")
                 elif "ERROR" in line:
                     console.print(line.strip(), style="bold red")
-                elif "SUCCESS" in line:
-                    console.print(line.strip(), style="bold green")
                 else:
                     console.print(line.strip())
         except KeyboardInterrupt:

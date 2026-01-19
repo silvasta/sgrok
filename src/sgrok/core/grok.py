@@ -77,7 +77,6 @@ class Groks(Enum):
 
     def calculate_single_usage(self, token_usage: dict[str, int]) -> tuple[float, int]:
         """takes usage list from response, calculates price in dollar"""
-        # TODO: print / log somehow from config
         price_list: dict[str, float] = self.get_token_price()
         total_cost = 0
         total_token = 0
