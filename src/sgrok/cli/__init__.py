@@ -3,15 +3,10 @@ from typing import Annotated
 
 import typer
 
-from ..core.grok import (
-    Groks,
-    calculate_global_usage,
-    calculate_local_usage,
-    load_and_calculate_single_usage,
-    sGrok,
-)
-from ..utils.config_manager import ConfigManager
-from ..utils.data_manager import DataManager
+from ..core.data import DataManager
+from ..core.grok import sGrok
+from ..core.grok_family import Groks
+from ..utils.config import ConfigManager
 from ..utils.log import logger_catch, logging_callback
 from ..utils.print import printer
 
@@ -34,9 +29,24 @@ app_new = typer.Typer()
 app_show = typer.Typer()
 app_test = typer.Typer()
 # sub command linking
-app.add_typer(app_new, name="new", help="create new base, role or chat")
-app.add_typer(app_show, name="show", help="display useful information")
-app.add_typer(app_test, name="test", help="debug newest functions")
+app.add_typer(
+    app_new,
+    name="new",
+    help="create new base, role or chat",
+    no_args_is_help=True,
+)
+app.add_typer(
+    app_show,
+    name="show",
+    help="display useful information",
+    no_args_is_help=True,
+)
+app.add_typer(
+    app_test,
+    name="test",
+    help="debug newest functions",
+    no_args_is_help=True,
+)
 
 
 @app.command()
@@ -50,8 +60,16 @@ def hi(name: str = "base"):
 @logger_catch
 def init(name: str = "base"):
     """create new sgrok base"""
-    # TODO: check new requirements
-    DataManager().create_new_base(name)
+    data = DataManager()
+    data.create_new_base(name)
+
+
+@app_new.command()
+@logger_catch
+def tree():
+    """extend tree"""
+    # TODO: proper Function to create or extend tree
+    DataManager().tree()
 
 
 @app.command()
@@ -67,14 +85,6 @@ def fire(
     # TODO: check different model setups, image in/out
     grok = sGrok(model=model)
     grok.fire()
-
-
-@app_new.command()
-@logger_catch
-def tree():
-    # NEXT: finally create the tree!
-    """extend tree"""
-    DataManager().extend_tree()
 
 
 @app.command()

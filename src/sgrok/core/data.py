@@ -19,14 +19,19 @@ class DataManager:
     config: ConfigManager
 
     def __init__(self, config: ConfigManager | None = None):
-        self.ConfigManager: ConfigManager = config or ConfigManager()
+        logger.info("init data")
+        self.config: ConfigManager = config or ConfigManager()
+        logger.info("DataManager setup completed")
+        logger.error(self.config)
 
     def __getattr__(self, name: str) -> Any:
-        if hasattr(self, name):
-            logger.error("DOUBLED CONFIG DEFINITION")  # REMOVE: after check
-        if hasattr(self.config, name):
-            return getattr(self.config, name)
-        raise AttributeError(f"{self.__class__.__name__} has no attribute {name}")
+        config = self.config
+        logger.debug("getattr with config")
+
+        if config and hasattr(config, name):
+            return getattr(config, name)
+
+        raise AttributeError(f"'{self.__class__.__name__}' has no attribute '{name}'")
 
     def create_new_base(
         self,
@@ -35,12 +40,13 @@ class DataManager:
         camp_name: str | None = None,
     ):
         """Setup local folder for conversations, loops and trees"""
+        logger.info("Creating new base")
 
         base_name: str = base_name or self.base_name
-        base_path: Path = self.ensure_dir(Path.cwd() / base_name)
+        base_path: Path = self.config.ensure_dir(Path.cwd() / base_name)
 
         camp_name: str = camp_name or self.camp_name
-        camp_path: Path = self.ensure_dir(base_path / camp_name)
+        camp_path: Path = self.config.ensure_dir(base_path / camp_name)
 
         prompt: Path = base_path / self.default_prompt_name
         prompt.touch()

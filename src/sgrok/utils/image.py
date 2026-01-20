@@ -28,3 +28,23 @@ def decode_image(base64_string: str, output_path=None) -> None:
     with open(output_path, "wb") as image_file:
         image_file.write(image_data)
     printer.green("image decoded")
+
+    # FIX: image creation
+    # - image/text combinatins
+    # def create_image(self):
+    #     self.response = self.client.image.sample(  # ty:ignore
+    #         image_format="base64",
+    #         model=Groks.G2_I.api_name(),
+    #         prompt=DataManager.read_prompt(),
+    #     )
+    #   DataManager.decode_image(response.image)
+
+    # REMOVE: after fixed image
+    # def create_image(self):
+    #     response = self.client.image.sample(
+    #         image_format="base64",
+    #         model=Groks.G2_I.api_name(),
+    #         prompt=DataManager.read_prompt(),
+    #     )
+    #     output_path: Path = self.conversation / f"{self.timestamp}_response.png"
+    #     DataManager.decode_image(response.image, output_path)
