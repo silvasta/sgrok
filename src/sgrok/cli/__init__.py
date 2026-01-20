@@ -79,16 +79,10 @@ def forest():
     data.show_forest()
 
 
-@app_new.command()
-@logger_catch
-def tree():
-    """extend tree"""
-    DataManager().tree()
-
-
 @app.command()
 @logger_catch
 def fire(
+    # NEXT: install grok (+gemini)
     model: Groks = Groks.G4FR,
     images: Annotated[
         list[Path] | None,
@@ -102,17 +96,10 @@ def fire(
 
 
 @app.command()
-def loop():
-    """launch pipeline (Coming Soon)"""
-    # TASK: pipeline for multiple prompts
-    # - reuse previous responses
-    # - ultimate reasoning
-
-
-@app.command()
 @logger_catch
 # TODO: use this to get an image back, input_image_paths used in this and fire
 def image(input_image_paths: list[Path] | None = None, model: Groks = Groks.G4FR):
+    # NEXT: install grok (+gemini)
     """Send and 'receive' images"""
     print("send image with prompt")
     print(input_image_paths)
@@ -120,19 +107,35 @@ def image(input_image_paths: list[Path] | None = None, model: Groks = Groks.G4FR
     grok.send_image(input_image_paths)
 
 
-@app.command("usage")
+@app_new.command()
 @logger_catch
-# TODO: improve argument naming in CLI
-def usage_from_path(path: Path = Path.cwd(), all: bool = False):
-    """calculate usage of local folder or single file"""
-    if all:
-        return calculate_global_usage()
-    if path.is_dir():
-        calculate_local_usage(path)
-    elif path.is_file():
-        load_and_calculate_single_usage(path)
-    else:
-        print(f"something wrong with: {path}")
+def tree():
+    # TASK: split from selectet prompt/answer pair
+    """extend tree"""
+    DataManager().tree()
+
+
+@app.command()
+def loop():
+    """launch pipeline (Coming Soon)"""
+    # TASK: pipeline for multiple prompts
+    # - reuse previous responses
+    # - ultimate reasoning
+
+
+# @app.command("usage")
+# @logger_catch
+# # TODO: improve argument naming in CLI
+# def usage_from_path(path: Path = Path.cwd(), all: bool = False):
+#     """calculate usage of local folder or single file"""
+#     if all:
+#         return calculate_global_usage()
+#     if path.is_dir():
+#         calculate_local_usage(path)
+#     elif path.is_file():
+#         load_and_calculate_single_usage(path)
+#     else:
+#         print(f"something wrong with: {path}")
 
 
 @app.command()
@@ -141,8 +144,6 @@ def config(model: Groks = Groks.G41FR):
     # TODO: config modification
     """just the current ongoing test"""
     config = ConfigManager()
-    print(vars(config))
-    print(config.config)
 
 
 @app_new.command()
