@@ -1,3 +1,5 @@
+from sgrok.utils.path import PathGuard
+from sgrok.utils.image import load_image_and_encode
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -16,7 +18,8 @@ class DataManager:
     """Handles data of {1 or multiple} {task|model}{s} and file system"""
 
     chat_topic: str | None = None
-    config: ConfigManager
+    config: ConfigManager  # loaded at init
+    forest: "Forest"  # loaded before model preparation
 
     def __init__(self, config: ConfigManager | None = None):
         self.config: ConfigManager = config or ConfigManager()
@@ -43,10 +46,14 @@ class DataManager:
         # NOTE: avoiding creating base in base?
 
         base_name: str = base_name or self.base_name
-        base_path: Path = self.config.ensure_dir(Path.cwd() / base_name)
+        base_path: Path = PathGuard.dir(Path.cwd() / base_name)
 
         camp_name: str = camp_name or self.camp_name
-        camp_path: Path = self.config.ensure_dir(base_path / camp_name)
+        # NOTE: so far not in usage, future use:
+        # - usage? No! now included in tree
+        # - local config and roles? probably yes
+        # -> so still create altough empty
+        camp_path: Path = PathGuard.dir(base_path / camp_name)
 
         prompt: Path = base_path / self.default_prompt_name
         prompt.touch()
@@ -88,13 +95,40 @@ class DataManager:
 
     def show_forest(self):
         """Show tree in current directory or above"""
-        # TODO: seperat tree load in data
+        if forest := self.load_forest() is not None:
+            print(forest)
+
+    def load_forest(self) -> "Forest" | None:
+        """Load tree in current directory or above"""
         if not self.inside_tree:
             logger.error(f"No forest or tree to show at: {Path.cwd()}")
+            return None
         else:
             logger.info(f"Loading tree from: {self.tree_file_path}")
-            forest: Forest = Forest.load_state(self.tree_file_path)
-            printer.title(str(forest), "green")
+            return Forest.load_state(self.tree_file_path)
+
+    def prepare_data_for_model(
+        self,
+        # HACK: use model here,
+        # assign them id and personal data package,
+        # forest global, prompt/image  can differ
+        images: list[Path] | None = None,
+        pick_image: bool = False,
+    ):
+        """Show tree in current directory or above"""
+        if forest := self.load_forest() is None:
+            # tree is 100% needed for data loading
+            raise FileNotFoundError("Not inside base or missing master tree file")
+        else:
+            self.forest: Forest = forest
+        if images is not None:
+            self.load_input_images(images)
+
+    def load_input_images(self, images: list[Path]):
+        input_images: list[str] = []
+        for path in images:
+            if image := load_image_and_encode(path):
+                self.input_images.append(image)  # WARN: can fail for multiple model
 
     def load_system_role(self, role_path: Path | None = None) -> str:
         role_path: Path = role_path or pick_role(path=self.role_dir)
@@ -115,25 +149,37 @@ class DataManager:
     def rotate_prompt(self):
         pass
 
+    # # REMOVE: after fixed image
+    #
+    # def create_image(self):
+    #     response = self.client.image.sample(
+    #         image_format="base64",
+    #         model=Groks.G2_I.api_name(),
+    #         prompt=DataManager.read_prompt(),
+    #     )
+
 
 class Tree(BaseModel):
     """Tree with id and file data for 1 nested folder"""
 
     id: str  # unique response id
+    created_at: datetime
+    # model:
     prompt_path: Path
     answer_path: Path | None
-    root: str
-    leave: str
-    created_at: datetime
+    # family tree
+    ancestor: str = ""  # id, default "" for top folder (multiple roots possible)
+    descendant: str = ""  # id, somehow redundat, indicator for top file in subfolder
 
 
 class Forest(BaseModel):
     """Top folder file with data of all trees and subtrees"""
 
-    tree_file_path: Path
-    trees: dict[str, Tree] = Field(default_factory=dict)
+    tree_file_path: Path  # the master tree file (stands and falls with the base)
     created_at: datetime = Field(default_factory=datetime.now)
     last_updated: datetime | None = None
+    # the family tree of roots of trees in forest
+    trees: dict[str, Tree] = Field(default_factory=dict)
 
     def save_state(self):
         """Save everything to json"""

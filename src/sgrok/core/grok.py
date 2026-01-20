@@ -36,8 +36,6 @@ class sGrok:
         # chat = client.chat.create(model="grok-4", store_messages=True)
         # chat = client.chat.create( model="grok-4", previous_response_id=response.id, store_messages=True,)
         self.chat = self.client.chat.create(model=api_model)
-        print(api_model, style="cyan")
-        print("...succesfully created chat!", style="green")
 
     def attach_role(self, role):
         # HACK: dont attach when?

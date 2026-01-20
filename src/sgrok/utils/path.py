@@ -1,8 +1,12 @@
+import functools
 import os
 import tomllib
 from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, Callable, Union
+
+from loguru import logger
 
 
 def recursive_root(path: Path, indicator: str) -> Path | None:
@@ -25,11 +29,6 @@ def find_project_root(indicator: Path | str = "pyproject.toml") -> Path:
     else:
         print(f"Failed with indicator: {indicator}")
         raise FileNotFoundError("Project root not found!")
-
-
-xdg_data_home = Path(os.getenv("XDG_DATA_HOME", os.path.expanduser("~/.local/share")))
-xdg_state_home = Path(os.getenv("XDG_STATE_HOME", os.path.expanduser("~/.local/state")))
-xdg_config_home = Path(os.getenv("XDG_CONFIG_HOME", os.path.expanduser("~/.config")))
 
 
 @lru_cache(maxsize=1)
@@ -81,3 +80,58 @@ def pyproject_name() -> str:
     """Fetches metadata from the [project] section in pyproject.toml"""
     pyproject: SimpleNamespace = pyproject_sns()
     return pyproject.project.name  # WARN: error not catched
+
+
+class PathGuard:
+    # TODO: merge PathGuard with other Path utils?
+    # - for sure xdg homes make sense here, they probably already cause troubles because of cyclic import
+    # - find_project_root is probably used to universal, no need for more than just the function
+    # - toml loader? probably better own class
+    # WARNING: cyclic imports
+    """Centralized path enforcement toolkit."""
+
+    @staticmethod
+    def dir(target: Union[Callable[..., Path], Path]) -> Any:
+        """Hybrid: Ensure path is directory and exists, create if missing"""
+
+        # Case 1: Used as a Decorator (@PathGuard.dir)
+        if callable(target):
+
+            @functools.wraps(target)
+            def wrapper(*args, **kwargs):
+                path: Path = target(*args, **kwargs)
+                return PathGuard._ensure_dir_logic(path)
+
+            return wrapper
+        # Case 2: Used as a Function Call (PathGuard.dir(path))
+        return PathGuard._ensure_dir_logic(target)
+
+    @staticmethod
+    def _ensure_dir_logic(path: Path) -> Path:
+        """The actual implementation logic"""
+        path = Path(path)
+        path.mkdir(parents=True, exist_ok=True)
+        logger.debug(f"Directory ensured: {path}")
+        return path
+
+    @staticmethod
+    def file(raise_error=True, default_content: str | None = None):
+        """Ensure path is file, write default content and | or raise error"""
+
+        def decorator(func: Callable[..., Path]):
+            @functools.wraps(func)
+            def wrapper(*args, **kwargs):
+                path = Path(func(*args, **kwargs))
+                if not path.exists():
+                    if default_content is not None:  # write first
+                        # (user may need fill credentials,e.g. in file)
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_text(default_content)
+                        logger.info(f"Created default file: {path}")
+                    if raise_error:
+                        raise FileNotFoundError(f"Critical file missing: {path}")
+                return path
+
+            return wrapper
+
+        return decorator

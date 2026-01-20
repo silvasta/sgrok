@@ -7,14 +7,17 @@ from typing import Literal
 from dotenv import load_dotenv
 from loguru import logger
 
-from ..utils.path import pyproject_log_section
 from .path import (
+    PathGuard,
     find_project_root,
+    pyproject_log_section,
     recursive_root,
-    xdg_config_home,
-    xdg_data_home,
-    xdg_state_home,
 )
+
+# NOTE: move to? constants.py?
+xdg_data_home = Path(os.getenv("XDG_DATA_HOME", os.path.expanduser("~/.local/share")))
+xdg_state_home = Path(os.getenv("XDG_STATE_HOME", os.path.expanduser("~/.local/state")))
+xdg_config_home = Path(os.getenv("XDG_CONFIG_HOME", os.path.expanduser("~/.config")))
 
 
 class ConfigManager:
@@ -29,36 +32,43 @@ class ConfigManager:
         logger.info("ConfigManager setup completed")
 
     @property
+    @PathGuard.dir
     def data_dir(self) -> Path:
-        return self.ensure_dir(self.project_root / "data")
+        return self.project_root / "data"
 
     @property
+    @PathGuard.dir
     def config_home(self) -> Path:
         if self.home == "local":
             home: Path = self.data_dir / "share"
         elif self.home == "global":
             home: Path = xdg_config_home
-        return self.ensure_dir(home)
+        return home
 
     @property
+    @PathGuard.file(
+        default_content="# Fill at least 1, delete others\nXAI_API_KEY=\nGEMINI_API_KEY="
+    )
     def dotenv_path(self) -> Path:
-        return self.data_dir / ".env"
+        return xdg_config_home / "sgrok/.env"
 
     @property
+    @PathGuard.dir
     def data_home(self) -> Path:
         if self.home == "local":
             home: Path = self.data_dir / "share"
         elif self.home == "global":
             home: Path = xdg_data_home
-        return self.ensure_dir(home)
+        return home
 
     @property
+    @PathGuard.dir
     def state_home(self) -> Path:
         if self.home == "local":
             home: Path = self.data_dir / "share"
         elif self.home == "global":
             home: Path = xdg_state_home
-        return self.ensure_dir(home)
+        return home
 
     @property
     def base_name(self) -> str:
@@ -89,6 +99,7 @@ class ConfigManager:
     def days_count(self):
         return str((date.today() - date(2000, 1, 1)).days)
 
+    # no property as to many values are dynamic
     def tree_stem(
         self, type: Literal["", "prompt", "answer"] = "", model: str = "", topic=""
     ) -> str:
@@ -109,6 +120,7 @@ class ConfigManager:
         return self.full_response_dir / self.tree_stem("answer") / suffix
 
     @property
+    @PathGuard.dir
     def full_response_dir(self) -> Path:
         return self.data_home / "full_respone"
 
@@ -123,33 +135,27 @@ class ConfigManager:
         return self.data_home / self.tree_stem() / ".json"
 
     @property
+    @PathGuard.dir
     def role_dir(self) -> Path:
         return self.data_home / "roles"
 
     @property
+    @PathGuard.dir
     def log_dir(self):
         return self.project_root / "logs"
 
     @property
+    @PathGuard.file(raise_error=False, default_content="")
     def log_file_path(self):
         log_config: SimpleNamespace = pyproject_log_section()
         return self.log_dir / log_config.file_name
 
-    @property
-    def base_list_path(self) -> Path:
-        return self.data_home / "base-list.json"
-
     @staticmethod
-    def from_env(key="XAI_API_KEY"):
+    def from_env(key: str):
         return os.getenv(key=key)
 
-    @classmethod
-    def ensure_dir(cls, dir_path: Path) -> Path:
-        dir_path.mkdir(parents=True, exist_ok=True)
-        # logger.debug(f"dir confirmed: {dir_path}")
-        return dir_path
-
     @property
+    # TODO: renaiming and refactoring
     def inside_tree(self) -> bool:
         """set tree_root if inside tree"""
         root: Path | None = find_project_root(self.tree_file_name)

@@ -12,7 +12,7 @@ from ..utils.print import printer
 
 
 def main() -> None:
-    printer.title("Welcome to sgrok!", "black")
+    printer.title("Welcome to sgrok!")
     app()
 
 
@@ -26,25 +26,11 @@ app.callback()(logging_callback)
 
 # sub command apps
 app_new = typer.Typer()
-app_show = typer.Typer()
-app_test = typer.Typer()
 # sub command linking
 app.add_typer(
     app_new,
     name="new",
     help="create new base, role or chat",
-    no_args_is_help=True,
-)
-app.add_typer(
-    app_show,
-    name="show",
-    help="display useful information",
-    no_args_is_help=True,
-)
-app.add_typer(
-    app_test,
-    name="test",
-    help="debug newest functions",
     no_args_is_help=True,
 )
 
@@ -53,30 +39,48 @@ app.add_typer(
 @logger_catch
 def hi(name: str = "base"):
     """just ping cli"""
-    printer.md_text("**CLI works** _hopefully_")
+    printer.md("**CLI works** _hopefully_")
 
 
 @app.command()
 @logger_catch
-def init(name: str = "base"):
+def config(model: Groks = Groks.G41FR):
+    # TODO: config modification, or just show it
+    """see or modify config (at the moment, see)"""
+    config = ConfigManager()
+    printer.md(f"{config.dotenv_path=}")
+
+
+@app.command()
+@logger_catch
+def init(
+    name: Annotated[
+        str,
+        typer.Option("--name", "-n"),
+    ] = "base",
+):
     """new sgrok base with camp and tree"""
     data = DataManager()
     data.create_new_base(name)
 
 
-@app_show.command("bases")
-def all_bases():
+@app.command()
+@logger_catch
+def bases():
+    # NOTE: logging works, just some formating left
     """show path and status of all bases"""
-    # TODO: logging works, just some formating left
     DataManager().show_all_bases()
 
 
 @app.command()
 @logger_catch
 def forest():
-    """Show  tree collection from master tree file"""
+    """show all trees from master tree file"""
     data = DataManager()
-    data.show_forest()
+    try:  # this should usually raise, no tree - no forest - no execution
+        data.show_forest()
+    except Exception:
+        printer.title("There is no forest around...\nnot even a tree")
 
 
 @app.command()
@@ -86,25 +90,32 @@ def fire(
     model: Groks = Groks.G4FR,
     images: Annotated[
         list[Path] | None,
-        typer.Option("--images", "-i"),
+        typer.Option(
+            "--images",
+            "-i",
+            help="add image(s) to prompt",
+        ),
     ] = None,
+    pick_image: Annotated[
+        bool,
+        typer.Option(
+            "--pick",
+            "-p",
+            help="pick image(s) from cwd",
+        ),
+    ] = False,
 ):
-    """Send and receive TEXT? prompt and response"""
-    # TODO: check different model setups, image in/out
-    grok = sGrok(model=model)
-    grok.fire()
+    printer.yellow("CLI Arguments")  # ty:ignore
+    typer.echo(f"{model=}")
+    typer.echo(f"{images=}")
+
+    data = DataManager()
+    data.prepare_data_for_model(images, pick_image)
+    # grok = sGrok(model=model)
+    # grok.fire()
 
 
-@app.command()
-@logger_catch
-# TODO: use this to get an image back, input_image_paths used in this and fire
-def image(input_image_paths: list[Path] | None = None, model: Groks = Groks.G4FR):
-    # NEXT: install grok (+gemini)
-    """Send and 'receive' images"""
-    print("send image with prompt")
-    print(input_image_paths)
-    grok = sGrok(model=model)
-    grok.send_image(input_image_paths)
+# NOTE: output image only avaliable from: grok-2-image-1212
 
 
 @app_new.command()
@@ -136,14 +147,6 @@ def loop():
 #         load_and_calculate_single_usage(path)
 #     else:
 #         print(f"something wrong with: {path}")
-
-
-@app.command()
-@logger_catch
-def config(model: Groks = Groks.G41FR):
-    # TODO: config modification
-    """just the current ongoing test"""
-    config = ConfigManager()
 
 
 @app_new.command()
