@@ -19,14 +19,12 @@ class DataManager:
     config: ConfigManager
 
     def __init__(self, config: ConfigManager | None = None):
-        logger.info("init data")
         self.config: ConfigManager = config or ConfigManager()
         logger.info("DataManager setup completed")
-        logger.error(self.config)
 
     def __getattr__(self, name: str) -> Any:
         config = self.config
-        logger.debug("getattr with config")
+        logger.debug(f"getattr with config and {name=}")
 
         if config and hasattr(config, name):
             return getattr(config, name)
@@ -42,6 +40,8 @@ class DataManager:
         """Setup local folder for conversations, loops and trees"""
         logger.info("Creating new base")
 
+        # NOTE: avoiding creating base in base?
+
         base_name: str = base_name or self.base_name
         base_path: Path = self.config.ensure_dir(Path.cwd() / base_name)
 
@@ -50,6 +50,10 @@ class DataManager:
 
         prompt: Path = base_path / self.default_prompt_name
         prompt.touch()
+
+        printer.success("Paths and files reads, creating Forest now")
+        self.forest = Forest(tree_file_path=base_path / self.tree_file_name)
+        self.forest.save_state()
 
         printer.success(f"New base created! {base_path=}")
         self.append_new_base_to_list(camp_path)
@@ -81,6 +85,16 @@ class DataManager:
                     # status: str = "✅" if base_path.is_dir() else ""
                     # table.add_row(status, str(base_path))
             print(table)
+
+    def show_forest(self):
+        """Show tree in current directory or above"""
+        # TODO: seperat tree load in data
+        if not self.inside_tree:
+            logger.error(f"No forest or tree to show at: {Path.cwd()}")
+        else:
+            logger.info(f"Loading tree from: {self.tree_file_path}")
+            forest: Forest = Forest.load_state(self.tree_file_path)
+            printer.title(str(forest), "green")
 
     def load_system_role(self, role_path: Path | None = None) -> str:
         role_path: Path = role_path or pick_role(path=self.role_dir)
@@ -116,8 +130,8 @@ class Tree(BaseModel):
 class Forest(BaseModel):
     """Top folder file with data of all trees and subtrees"""
 
-    trees: dict[str, Tree] = Field(default_factory=dict)
     tree_file_path: Path
+    trees: dict[str, Tree] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=datetime.now)
     last_updated: datetime | None = None
 
@@ -134,7 +148,7 @@ class Forest(BaseModel):
         """Reconstruct the Trees and build the Forest"""
         logger.info("Load Forest from json")
 
-        if not tree_file_path.is_dir():
+        if not tree_file_path.exists():
             logger.error("No tree file at given path!")
             raise AttributeError(f"Invalid {tree_file_path=}")
 

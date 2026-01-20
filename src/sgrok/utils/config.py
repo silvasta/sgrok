@@ -146,7 +146,7 @@ class ConfigManager:
     @classmethod
     def ensure_dir(cls, dir_path: Path) -> Path:
         dir_path.mkdir(parents=True, exist_ok=True)
-        logger.debug(f"dir confirmed: {dir_path}")
+        # logger.debug(f"dir confirmed: {dir_path}")
         return dir_path
 
     @property

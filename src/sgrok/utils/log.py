@@ -35,7 +35,9 @@ def setup_logging(
         log_filename = log_config.file_name
         rotation = log_config.rotation
         retention = log_config.retention
-        printer.title("Loaded log config from pyproject.toml")
+        printer.title(
+            "Log config loaded from pyproject.toml",
+        )
 
     except AttributeError:
         log_level = "INFO"
@@ -102,4 +104,3 @@ def logging_callback(
     Usage: app.callback()(logging_callback)"""
     level = "DEBUG" if verbose else None
     setup_logging(log_level_override=level, quiet=quiet)
-

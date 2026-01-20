@@ -12,7 +12,7 @@ from ..utils.print import printer
 
 
 def main() -> None:
-    printer.title("Welcome to sgrok!")
+    printer.title("Welcome to sgrok!", "black")
     app()
 
 
@@ -59,16 +59,30 @@ def hi(name: str = "base"):
 @app.command()
 @logger_catch
 def init(name: str = "base"):
-    """create new sgrok base"""
+    """new sgrok base with camp and tree"""
     data = DataManager()
     data.create_new_base(name)
+
+
+@app_show.command("bases")
+def all_bases():
+    """show path and status of all bases"""
+    # TODO: logging works, just some formating left
+    DataManager().show_all_bases()
+
+
+@app.command()
+@logger_catch
+def forest():
+    """Show  tree collection from master tree file"""
+    data = DataManager()
+    data.show_forest()
 
 
 @app_new.command()
 @logger_catch
 def tree():
     """extend tree"""
-    # TODO: proper Function to create or extend tree
     DataManager().tree()
 
 
@@ -135,9 +149,3 @@ def config(model: Groks = Groks.G41FR):
 # TODO: create "new role" function
 def role(conversation_name):
     """create new role, stored {global|local}"""
-
-
-@app_show.command("bases")
-def all_bases():
-    """show path and status of all bases"""
-    DataManager().show_all_bases()

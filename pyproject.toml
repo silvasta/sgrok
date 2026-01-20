@@ -1,6 +1,6 @@
 [project]
 name = "sgrok"
-version = "0.3.0a1"
+version = "0.3.0a2"
 description = "cli tool for calling LLMs like grok, optimized for data handling"
 readme = "README.md"
 authors = [{ name = "silvan", email = "silvasta3@gmail.com" }]

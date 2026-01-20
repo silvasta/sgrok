@@ -7,14 +7,14 @@ class Printer:
         self._colors: dict[str, str] = colors
         self.console = Console()
 
-    def title(self, text: str) -> None:
+    def title(self, text: str, color="cyan") -> None:
         """print H1 cyan"""
         self.console.print(
             Markdown(
                 f"# {text}",
             ),
             justify="center",
-            style="bold white on cyan",
+            style=f"bold white on {color}",
         )
 
     def success(self, text: str) -> None:
@@ -36,6 +36,8 @@ class Printer:
             justify="center",
             style="bold white on red",
         )
+
+        # TODO: nice tree print
 
     def md_text(self, md_text: str) -> None:
         self.console.print(
@@ -72,16 +74,14 @@ for color in colors.keys():
     setattr(Printer, color, color_factory(color))
 
 
-def try_colors():
-    p = Printer(colors)
-    p.success("color test")
-    p.blue("blue")
-    p.black("black on white")
-    p.white("white")
-    p.fail("color test")
-
-
-# REMOVE:
-try_colors()
+# def try_colors():
+#     # REMOVE:
+#     p = Printer(colors)
+#     p.success("color test")
+#     p.blue("blue")
+#     p.black("black on white")
+#     p.white("white")
+#     p.fail("color test")
+# try_colors()
 
 printer = Printer(colors)
