@@ -1,11 +1,13 @@
 import os
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Literal
 
 from dotenv import load_dotenv
 from loguru import logger
 
+from ..utils.path import pyproject_log_section
 from .path import (
     find_project_root,
     recursive_root,
@@ -13,8 +15,6 @@ from .path import (
     xdg_data_home,
     xdg_state_home,
 )
-from ..utils.path import pyproject_log_section
-from types import SimpleNamespace
 
 
 class ConfigManager:

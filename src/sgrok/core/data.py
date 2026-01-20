@@ -1,15 +1,15 @@
-from typing import Any
-import json
+from datetime import datetime
 from pathlib import Path
+from typing import Any
 
-from pydantic import BaseModel, Field, PrivateAttr, computed_field
 from boltons.strutils import slugify
 from loguru import logger
+from pydantic import BaseModel, Field
 from rich.table import Table
 
 from ..utils.config import ConfigManager
-from ..utils.print import printer
 from ..utils.pick import pick_role
+from ..utils.print import printer
 
 
 class DataManager:
@@ -19,7 +19,7 @@ class DataManager:
     config: ConfigManager
 
     def __init__(self, config: ConfigManager | None = None):
-        self.ConfigManager = config or ConfigManager()
+        self.ConfigManager: ConfigManager = config or ConfigManager()
 
     def __getattr__(self, name: str) -> Any:
         if hasattr(self, name):
@@ -76,45 +76,6 @@ class DataManager:
                     # table.add_row(status, str(base_path))
             print(table)
 
-    def create_new_tree(self, tree_name: str):
-        # IMPORTANT: tree
-        if not self.in_base:
-            printer.fail("Attempt to create tree outside base")
-            return
-        tree_path = Path(tree_name)
-        tree_path.mkdir()
-        tree_file = tree_path / self.get_tree_file_name()
-        with open(tree_file, "w") as f:
-            f.write(json.dumps({}))
-        (tree_path / self.get_default_prompt_name()).touch()
-
-    def extend_tree(self, id, parent_id=None):
-        # IMPORTANT: tree
-        if not self.check_inside_tree():
-            print("must be inside tree!")
-            return
-        with open(self.tree_file_path) as f:
-            tree = json.load(f)
-        # check double
-        if id in tree:
-            logger.error("Attempted to store same ID twice in tree!")
-            raise ValueError("ID must be unique")
-        # check parent
-        if parent_id is not None and parent_id not in tree:
-            logger.error("parent_id must be in tree")
-            raise ValueError("Invalid parent_id")
-        # WARN: fill prompt/anser path in tree
-        prompt_path = ""
-        answer_path = ""
-        tree[id] = {
-            "parent": parent_id,
-            "prompt_path": prompt_path,
-            "answer_path": answer_path,
-        }
-        with open(self.tree_file_path, "w") as f:
-            f.write(json.dumps(tree))
-        print(tree)
-
     def load_system_role(self, role_path: Path | None = None) -> str:
         role_path: Path = role_path or pick_role(path=self.role_dir)
         with open(file=role_path) as f:
@@ -143,24 +104,35 @@ class Tree(BaseModel):
     answer_path: Path | None
     root: str
     leave: str
-
-    @computed_field
-    @property
-    def topic(self) -> str:
-        "name of top folder in tree"
-        # TODO: some checks if that coincides with data in DataManager
-        return self.prompt_path.parent.name
+    created_at: datetime
 
 
-class Forrest(BaseModel):
+class Forest(BaseModel):
     """Top folder file with data of all trees and subtrees"""
 
-    trees: dict[str, Tree]  # ·[id,Tree]
+    trees: dict[str, Tree] = Field(default_factory=dict)
     tree_file_path: Path
+    created_at: datetime = Field(default_factory=datetime.now)
+    last_updated: datetime | None = None
 
-    @computed_field
-    @property
-    def topic(self) -> str:
-        "name of top folder in tree"
-        # TODO: some checks if that coincides with data in DataManager
-        return self.tree_file_path.parent.name
+    def save_state(self):
+        """Save everything to json"""
+        self.last_updated: datetime = datetime.now()
+        self.tree_file_path.write_text(
+            self.model_dump_json(indent=4, by_alias=True),
+        )
+        logger.info(f"Forest saved with {len(self.trees)} Trees")
+
+    @classmethod
+    def load_state(cls, tree_file_path: Path) -> "Forest":
+        """Reconstruct the Trees and build the Forest"""
+        logger.info("Load Forest from json")
+
+        if not tree_file_path.is_dir():
+            logger.error("No tree file at given path!")
+            raise AttributeError(f"Invalid {tree_file_path=}")
+
+        forest: "Forest" = cls.model_validate_json(tree_file_path.read_text())
+        logger.info(f"Loaded {len(forest.trees)=} Trees to Forest")
+
+        return forest
