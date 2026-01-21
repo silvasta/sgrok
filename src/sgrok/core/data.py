@@ -95,8 +95,12 @@ class DataManager:
 
     def show_forest(self):
         """Show tree in current directory or above"""
-        if forest := self.load_forest() is not None:
+        forest = self.load_forest()
+        if forest is not None:
             print(forest)
+            # printer.tree(forest)
+            # TEST: as soon as some data here
+            printer.forest(forest)
 
     def load_forest(self) -> "Forest" | None:
         """Load tree in current directory or above"""

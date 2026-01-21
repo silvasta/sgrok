@@ -1,55 +1,9 @@
 from rich.console import Console
 from rich.markdown import Markdown
+from rich.theme import Theme
+from rich.tree import Tree
 
-
-class Printer:
-    def __init__(self, colors: dict[str, str]):
-        self._colors: dict[str, str] = colors
-        self.console = Console()
-
-    def title(self, text: str, color="cyan") -> None:
-        """print H1 cyan"""
-        self.console.print(
-            Markdown(
-                f"# {text}",
-            ),
-            justify="center",
-            style=f"bold white on {color}",
-        )
-
-    def success(self, text: str) -> None:
-        """print H2 green"""
-        self.console.print(
-            Markdown(
-                f"## {text}",
-            ),
-            justify="center",
-            style="bold white on green",
-        )
-
-    def fail(self, text: str) -> None:
-        """print H2 red"""
-        self.console.print(
-            Markdown(
-                f"## {text}",
-            ),
-            justify="center",
-            style="bold white on red",
-        )
-
-        # TODO: nice tree print
-
-    def md_text(self, md_text: str) -> None:
-        self.console.print(
-            Markdown(
-                f"{md_text}",
-            ),
-            justify="left",
-            style="cyan",
-        )
-
-
-# PARAM: print colors
+# NOTE: stored for later use
 colors: dict[str, str] = {
     "black": "black on white",
     "blue": "blue",
@@ -61,27 +15,101 @@ colors: dict[str, str] = {
 }
 
 
-def color_factory(field_name):
-    def prop(self, text: str) -> None:
-        color: str = self._colors.get(field_name)
-        self.console.print(text, style=color)
+class Printer:
+    def __init__(self):
+        self.custom_theme = Theme(
+            {
+                "info": "bold black on white",
+                "warning": "yellow",
+                "danger": "bold white on red",
+                "success": "bold white on green",
+                "title": "bold white on cyan",
+                # shortcut lables, can change at any moment
+                "bw": "black on white",
+                "wb": "white on black",
+            }
+        )
+        self.console = Console(theme=self.custom_theme)
 
-    return prop
+    def print(self, text, style: str = "info") -> None:
+        """Regular rich console print"""
+        # TODO: hand over arguments
+        self.console.print(text, style=style)
+
+    def title(self, text, style="title") -> None:
+        """Centred H1 title"""
+        self.console.print(
+            Markdown(f"# {text}"),
+            justify="center",
+            style=style,
+        )
+
+    def success(self, text) -> None:
+        """Centred H2 Success message"""
+        self.console.print(
+            Markdown(f"## {text}"),
+            justify="center",
+            style="success",
+        )
+
+    def fail(self, text) -> None:
+        """Centred H2 Failure message"""
+        self.console.print(
+            Markdown(f"## {text}"),
+            justify="center",
+            style="danger",
+        )
+
+    def md(self, content, style="info", H: int = 0) -> None:
+        """Generic Markdown printer"""
+        if 6 < H < 0:
+            self.fail(f"{H=} but Markdown Header level is from H1 to H6")
+        else:
+            prefix: str = "#" * H + " " if H > 0 else ""
+            self.console.print(
+                Markdown(f"{prefix}{content}"),
+                style=style,
+            )
+
+    def tree(self, label, items: list[str]) -> None:
+        # REMOVE:
+        tree = Tree(f"[bold cyan]{label}[/bold cyan]")
+        for item in items:
+            tree.add(item)
+        self.console.print(tree)
+
+    def forest(self, forest_data) -> None:
+        # TEST: forest print
+        """Visualizes a Forest model as a nested Rich Tree"""
+        # Create the visual root (the Forest itself)
+        root_label = (
+            f"[bold green]Forest:[/bold green] {forest_data.tree_file_path.name}"
+        )
+        visual_tree = Tree(root_label)
+
+        # 1. Group trees by their ancestor for quick lookup
+        from collections import defaultdict
+
+        by_ancestor = defaultdict(list)
+        for tree_id, tree_obj in forest_data.trees.items():
+            by_ancestor[tree_obj.ancestor].append(tree_obj)
+
+        # 2. Recursive function to add children
+        def add_children(parent_visual, ancestor_id: str):
+            children = by_ancestor.get(ancestor_id, [])
+            for child in children:
+                # Create a nice label for each node
+                node_label = (
+                    f"[cyan]ID:[/cyan] {child.id} [dim]({child.prompt_path.stem})[/dim]"
+                )
+                node_visual = parent_visual.add(node_label)
+                # Recursively add this child's descendants
+                add_children(node_visual, child.id)
+
+        # 3. Start recursion from the actual roots (empty ancestor string)
+        add_children(visual_tree, "")
+
+        self.console.print(visual_tree)
 
 
-for color in colors.keys():
-    # Use setattr to attach the property to the CLASS, not the instance
-    setattr(Printer, color, color_factory(color))
-
-
-# def try_colors():
-#     # REMOVE:
-#     p = Printer(colors)
-#     p.success("color test")
-#     p.blue("blue")
-#     p.black("black on white")
-#     p.white("white")
-#     p.fail("color test")
-# try_colors()
-
-printer = Printer(colors)
+printer = Printer()
