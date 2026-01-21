@@ -159,7 +159,7 @@ class DataManager:
     #     response = self.client.image.sample(
     #         image_format="base64",
     #         model=Groks.G2_I.api_name(),
-    #         prompt=DataManager.read_prompt(),
+    #          prompt=DataManager.read_prompt(),
     #     )
 
 

@@ -4,10 +4,11 @@ from typing import Annotated
 import typer
 
 from ..core.data import DataManager
-from ..core.grok import sGrok
-from ..core.grok_family import Groks
+from ..core.executor import launch_models
+from ..core.models import Geminis, Groks, Models
 from ..utils.config import ConfigManager
 from ..utils.log import logger_catch, logging_callback
+from ..utils.pick import picked_images, picked_models
 from ..utils.print import printer
 
 
@@ -44,15 +45,6 @@ def hi(name: str = "base"):
 
 @app.command()
 @logger_catch
-def config(model: Groks = Groks.G41FR):
-    # TODO: config modification, or just show it
-    """see or modify config (at the moment, see)"""
-    config = ConfigManager()
-    printer.md(f"{config.dotenv_path=}")
-
-
-@app.command()
-@logger_catch
 def init(
     name: Annotated[
         str,
@@ -85,40 +77,92 @@ def forest():
 
 @app.command()
 @logger_catch
+def models():
+    # TODO: rich table
+    printer.title(f"{Groks}")
+    for model in Groks:
+        printer.md(f"{model} with model name: **{model.api_name}**", style="blue")
+    for model in Geminis:
+        printer.md(f"{model} with model name: **{model.api_name}**", style="green")
+
+
+@app.command()
+@logger_catch
 def fire(
-    # NEXT: install grok (+gemini)
-    model: Groks = Groks.G4FR,
+    # - - - xAI Grok Models - - - #
+    # NOTE: output image only avaliable from: grok-2-image-1212
+    xai_models: Annotated[
+        list[Groks] | None,
+        typer.Option(
+            "--xai",
+            "-x",
+            help="Grok model(s)",
+        ),
+    ] = None,
+    # - - - Google Gemini Models - - - #
+    google_models: Annotated[
+        list[Geminis] | None,
+        typer.Option(
+            "--google",
+            "-g",
+            help="Gemini model(s)",
+        ),
+    ] = None,
+    # - - - Model Picker - - - #
+    pick_model: Annotated[
+        bool,
+        typer.Option(
+            "--pick-model",
+            "-m",
+            help="Pick model(s) Overrides other model selections!",
+        ),
+    ] = False,
+    # - - - Image Paths - - - #
     images: Annotated[
         list[Path] | None,
         typer.Option(
             "--images",
             "-i",
-            help="add image(s) to prompt",
+            help="Add image(s) to prompt",
         ),
     ] = None,
+    # - - - Image Picker - - - #
     pick_image: Annotated[
         bool,
         typer.Option(
-            "--pick",
-            "-p",
-            help="pick image(s) from cwd",
+            "--pick-image",
+            "-I",
+            help="Pick image(s) from cwd",
+        ),
+    ] = False,
+    # - - - Image Picker - - - #
+    fire: Annotated[
+        bool,
+        typer.Option(
+            "--ready-to-fire",
+            "-f",
+            help="Avoid confirmation step before API call",
         ),
     ] = False,
 ):
-    printer.yellow("CLI Arguments")  # ty:ignore
-    typer.echo(f"{model=}")
-    typer.echo(f"{images=}")
+    printer.title("Load Models")
 
-    data = DataManager()
-    data.prepare_data_for_model(images, pick_image)
-    # grok = sGrok(model=model)
-    # grok.fire()
+    models: list[Models] = [
+        *(xai_models or []),
+        *(google_models or []),
+        *(picked_models() if pick_model else []),
+    ]
+
+    printer.title("Load Images")
+
+    images: list[Path] = [
+        *(images or []),
+        *(picked_images() if pick_model else []),
+    ]
+
+    launch_models(models, images)
 
 
-# NOTE: output image only avaliable from: grok-2-image-1212
-
-
-@app_new.command()
 @logger_catch
 def tree():
     # TASK: split from selectet prompt/answer pair
@@ -127,6 +171,7 @@ def tree():
 
 
 @app.command()
+@logger_catch
 def loop():
     """launch pipeline (Coming Soon)"""
     # TASK: pipeline for multiple prompts
@@ -134,19 +179,21 @@ def loop():
     # - ultimate reasoning
 
 
-# @app.command("usage")
-# @logger_catch
-# # TODO: improve argument naming in CLI
-# def usage_from_path(path: Path = Path.cwd(), all: bool = False):
-#     """calculate usage of local folder or single file"""
-#     if all:
-#         return calculate_global_usage()
-#     if path.is_dir():
-#         calculate_local_usage(path)
-#     elif path.is_file():
-#         load_and_calculate_single_usage(path)
-#     else:
-#         print(f"something wrong with: {path}")
+@app.command("usage")
+@logger_catch
+# TODO: usage
+def usage(path: Path = Path.cwd(), all: bool = False):
+    """calculate usage of local folder or single file"""
+    printer.fail("not avaliable")
+
+
+@app.command()
+@logger_catch
+def config(model: Groks = Groks.G41FR):
+    # TODO: config modification, or just show it properly
+    """see or modify config (at the moment, see)"""
+    config = ConfigManager()
+    printer.md(f"{config.dotenv_path=}")
 
 
 @app_new.command()

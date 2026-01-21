@@ -1,8 +1,20 @@
-from pick import pick
-
 from pathlib import Path
 
+from pick import pick
+
+from ..core.models import Geminis, Groks, Models
+
 # WARN: file name same as pick library, issue?
+
+
+def picked_models() -> list[Models]:
+    """Prepare list of 'Models', send to pick, process result"""
+    return []
+
+
+def picked_images() -> list[Path]:
+    """Prepare list of 'Models', send to pick, process result"""
+    return []
 
 
 def pick_role(path: Path, pattern: str = "*") -> Path:

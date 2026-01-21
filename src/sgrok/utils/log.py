@@ -35,9 +35,7 @@ def setup_logging(
         log_filename = log_config.file_name
         rotation = log_config.rotation
         retention = log_config.retention
-        printer.title(
-            "Log config loaded from pyproject.toml",
-        )
+        printer.md("...loading log config loaded from **pyproject.toml**")
 
     except AttributeError:
         log_level = "INFO"
@@ -83,8 +81,8 @@ def setup_logging(
 
 
 def logger_catch(func):
-    """Decorater BELOW 'app.command()' to catch errors and log them via Loguru.
-    Ensures Typer metadata is preserved and errors are handled globally."""
+    """Typer decorater BELOW 'app.command()', catch errors and log them via Loguru.
+    Ensures metadata is preserved and errors are handled globally."""
 
     @wraps(func)
     def wrapper(*args, **kwargs):

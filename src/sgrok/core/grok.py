@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 
+from ..utils.print import printer
 from google.protobuf import json_format
 from loguru import logger
 from xai_sdk import Client
@@ -9,44 +10,49 @@ from xai_sdk.chat import Response, image, system, user
 from xai_sdk.sync.chat import Chat
 
 from .data import DataManager
-from .grok_family import Groks
+from .models import Groks
+from .base_model import Model
 
 
-class sGrok:
-    data: DataManager
+class Grok(Model):
     model: Groks
     client: Client
     chat: Chat
     role: str
     response: Response
+    previous_response_id: str | None = None
 
     def __init__(self, model: Groks, timeout: int = 3600, role=None):
-        self.model = model
+        self.model: Groks = model
         self.load_client(timeout)
         self.load_chat()
-        self.attach_role(role)
+        # TODO: self.attach_role(role)
 
     def load_client(self, timeout):
+        # MOVE: load_client to Model
         self.client = Client(api_key=os.getenv(key="XAI_API_KEY"), timeout=timeout)
         logger.debug(f"client loaded with api key, timeout set to: {timeout}")
 
-    def load_chat(self):
-        api_model: str = self.model.get_api_name()
-        #  HACK: response.id
-        # chat = client.chat.create(model="grok-4", store_messages=True)
-        # chat = client.chat.create( model="grok-4", previous_response_id=response.id, store_messages=True,)
-        self.chat = self.client.chat.create(model=api_model)
+    def load_chat(
+        self,
+    ):
+        self.chat: Chat = self.client.chat.create(
+            model=self.model.api_name,
+            store_messages=True,
+            previous_response_id=self.previous_response_id,
+        )
 
     def attach_role(self, role):
-        # HACK: dont attach when?
-        role_description = self.DM.load_system_role(role)
-        self.chat.append(system(role_description))
+        role: str = self.data.load_system_role(role)
+        self.chat.append(system(role))
 
     def load_prompt(self):
-        prompt: str = self.DM.load_prompt()
+        # MOVE:
+        prompt: str = self.data.load_prompt()
         self.chat.append(user(prompt))
 
     def add_image_to_prompt(self, image_path: Path):
+        # MOVE:
         base64_image = DataManager.encode_image(image_path)
         self.chat.append(
             user(image(image_url=f"data:image/jpeg;base64,{base64_image}"))
@@ -54,53 +60,60 @@ class sGrok:
 
     def last_check(self):
         """show prompt, ok or reload until fine or exit"""
+        # MOVE: last check definetly in Model
         ready = False
         while not ready:
             self.load_prompt()
             print(f"model is: {self.model}")
-            print("last check before deployment", style="red")
+            # TODO: show model, role, all on bottom of text
+            printer.title("Last check before deployment")
             command: str = input("type 'ok' to launch, 'r' to reload: ")
             if command == "ok":
                 ready = True
             elif command == "r":
                 continue
             else:
-                print("see you when prompt and command chain is ready!", style="cyan")
+                printer.print(
+                    "see you when prompt and command chain is ready!", style="yellow"
+                )
                 return
 
-    def fire(self, ready=False):
-        """prepare and execute text prompt"""
-        if not ready:
+    def fire(self, fire=False):
+        # NEXT: fire definetly in Model
+        """prepare and execute prompt"""
+        if not fire:
             self.last_check()
-        self.DM.rotate_prompt()
-        print("send API request now!", style="green")
-        self.response = self.chat.sample()
+        self.data.rotate_prompt()  # WARN: consider multiple models using the prompt
+        # TODO: progressbar useless but something like a CLI time counter?
+        printer.print("send API request now!", style="green")
+        self.response: Response = self.chat.sample()
         self.process_response()
 
-    def send_image(self, image_paths: list[Path], ready=False):
+    def send_image(self, image_paths: list[Path], ready=False):  # HACK:
         """prepare and execute prompt with image sending"""
         for image_path in image_paths:
+            # MOVE: to data
             if not image_path.is_file():
                 logger.error(f"Invalid image path argument! {image_path}")
                 # TODO: raise error?
                 return
             self.add_image_to_prompt(image_path)
-            print("Image added to chat:", end=" ", style="blue")
-            print(image_path, style="green")
+            printer.print("Image added to chat:", style="blue")
+            printer.print(image_path, style="green")
         print()
         # OPTIMIZE: same as fire(), somehow combine and refractor only neccessary
         if not ready:
             self.last_check()
-        self.DM.rotate_prompt()
-        print("send API request now!", style="green")
+        self.data.rotate_prompt()
+        printer.print("send API request now!", style="green")
         self.response = self.chat.sample()
         self.process_response()
         logger.debug("succesfully sent images!")
 
     def process_response(self):
         content = self.response.content
-        print("   response content:   ", style="bold cyan on white")
-        print(content)
+        printer.success("Response Content")
+        printer.print(content)
         # transform protocol buffer to dict
         usage: str = json_format.MessageToJson(self.response.usage)
         try:
@@ -126,6 +139,7 @@ class sGrok:
             f.write(full_response)
         # save results
         print("results written to:", style="cyan")
+        # NEXT:
         for path, data in zip(
             [
                 self.DM.get_content_file_path(absolute=False),
@@ -143,7 +157,3 @@ class sGrok:
             # NOTE: use polar to process and store? maybe parquet
             with open(path, "w") as f:
                 f.write(data)
-            print(path, style="green")
-        # calculate usage for display
-        usage_dict: dict = json_format.MessageToDict(self.response.usage)
-        self.model.calculate_single_usage(usage_dict)

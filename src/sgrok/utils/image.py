@@ -4,6 +4,9 @@ from pathlib import Path
 from loguru import logger
 
 
+# WARNING: rename all Methods, something with base64
+
+
 def load_image_and_encode(input_image_path: Path) -> str | None:
     """Load image, transform to base64, return as string"""
     # TEST: Encode
