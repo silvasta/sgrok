@@ -50,13 +50,15 @@ def tail_log(log_path: str):
 
                 # Simple coloring based on Loguru levels
                 if "DEBUG" in line:
-                    console.print(line.strip(), style="grey50")
+                    console.print(line.strip(), style="bold yellow")
                 elif "INFO" in line:
-                    console.print(line.strip(), style="green")
+                    console.print(line.strip(), style="bold white")
                 elif "WARNING" in line:
-                    console.print(line.strip(), style="yellow")
+                    console.print(line.strip(), style="bold magenta")
                 elif "ERROR" in line:
                     console.print(line.strip(), style="bold red")
+                elif "SUCCESS" in line:
+                    console.print(line.strip(), style="bold green")
                 else:
                     console.print(line.strip())
         except KeyboardInterrupt:

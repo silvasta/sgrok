@@ -100,5 +100,6 @@ def logging_callback(
 ):
     """Setup logging for Typer CLI, works across different entry points
     Usage: app.callback()(logging_callback)"""
-    level = "DEBUG" if verbose else None
+    # NOTE: currently not used, it was overriden by main_callback and is now merged inside there
+    level: str | None = "DEBUG" if verbose else None
     setup_logging(log_level_override=level, quiet=quiet)

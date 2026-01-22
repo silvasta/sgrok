@@ -24,6 +24,7 @@ class Printer:
                 "danger": "bold white on red",
                 "success": "bold white on green",
                 "title": "bold white on cyan",
+                "sub-title": "bold black on white",
                 # shortcut lables, can change at any moment
                 "bw": "black on white",
                 "wb": "white on black",
@@ -31,10 +32,9 @@ class Printer:
         )
         self.console = Console(theme=self.custom_theme)
 
-    def print(self, text, style: str = "info") -> None:
+    def print(self, *args, **kwargs) -> None:
         """Regular rich console print"""
-        # TODO: hand over arguments
-        self.console.print(text, style=style)
+        self.console.print(*args, **kwargs)
 
     def title(self, text, style="title") -> None:
         """Centred H1 title"""

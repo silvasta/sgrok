@@ -1,6 +1,6 @@
 [project]
 name = "sgrok"
-version = "0.3.0a3"
+version = "0.3.0a4"
 description = "cli tool for calling LLMs like grok, optimized for data handling"
 readme = "README.md"
 authors = [{ name = "silvan", email = "silvasta3@gmail.com" }]
@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.scripts]
-sgrok = "sgrok.cli:main"
+sgrok = "sgrok.cli.__main__:main"
 log = "sgrok.tools.tail_logs:main"
 
 [build-system]
