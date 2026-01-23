@@ -17,3 +17,12 @@ class Model(ABC):
 
     def fire(self):
         pass
+
+    # # REMOVE: after fixed image
+    #
+    # def create_image(self):
+    #     response = self.client.image.sample(
+    #         image_format="base64",
+    #         model=Groks.G2_I.api_name(),
+    #          prompt=DataManager.read_prompt(),
+    #     )

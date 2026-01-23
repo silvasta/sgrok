@@ -1,4 +1,5 @@
 from pathlib import Path
+from ..core.data import DataManager
 from loguru import logger
 from typing import Annotated
 
@@ -33,6 +34,7 @@ from ..utils.print import printer
 
 @logger_catch
 def fire(
+    ctx: typer.Context,
     # - - - xAI Grok Models - - - #
     # NOTE: output image only avaliable from: grok-2-image-1212
     xai_models: Annotated[
@@ -57,7 +59,7 @@ def fire(
         bool,
         typer.Option(
             "--pick-model",
-            "-m",
+            "-m",  # TODO: picker for model
             help="Pick model(s) Overrides other model selections!",
         ),
     ] = False,
@@ -75,7 +77,7 @@ def fire(
         bool,
         typer.Option(
             "--pick-image",
-            "-I",
+            "-I",  # TODO: picker for image
             help="Pick image(s) from cwd",
         ),
     ] = False,
@@ -88,8 +90,20 @@ def fire(
             help="Avoid confirmation step before API call",
         ),
     ] = False,
+    # - - - Role Picker - - - #
+    role: Annotated[
+        bool,
+        typer.Option(
+            "--pick-role",
+            "-r",  # TODO: picker for role
+            help="Avoid confirmation step before API call",
+        ),
+    ] = False,
 ):
     """Load models, compile local prompt and fire a battery"""
+
+    data: DataManager = ctx.obj["data"]
+    data.load_forest_and_prompt()
 
     printer.title("Preparing Models...")
     models: list[Models] = [
@@ -97,7 +111,8 @@ def fire(
         *(google_models or []),
         *(picked_models() if pick_model else []),
     ]
-    printer.md(f"...{len(models)} selected for pipeline")
+    logger.debug(f"loading {len(models)=}")
+    printer.md(f"...{len(models)=} selected for pipeline")
 
     if len(models) > 0:
         printer.title("Preparing Images...")
@@ -105,13 +120,14 @@ def fire(
             *(images or []),
             *(picked_images() if pick_model else []),
         ]
+        logger.debug(f"appending {len(images)=}")
         printer.md(f"...{len(images)} selected for pipeline")
 
-        logger.debug(f"launching {len(models)}")
-        launch_models(models, images)
+        # NEXT: pdf and other files
 
+        launch_models(data, models, images)
     else:
-        logger.error(f"launching {len(models)} makes no sense...")
+        logger.error(f"launching {len(models)=} makes no sense...")
 
 
 # if __name__ == "__main__":

@@ -1,8 +1,8 @@
 from abc import ABCMeta, abstractmethod
 from enum import Enum, EnumMeta
 
-# from .grok import Grok
-# from .gemini import Gemini
+
+# NOTE: this is basically a Model param file
 
 
 class AbstractEnum(ABCMeta, EnumMeta):

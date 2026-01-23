@@ -1,3 +1,4 @@
+from ..utils.print import printer
 from pathlib import Path
 from loguru import logger
 
@@ -7,7 +8,6 @@ from .models import Geminis, Groks, Models
 from .data import DataManager
 from .grok import Grok
 from .gemini import Gemini
-# from ..utils. pick import
 
 
 def match_family(self):
@@ -19,16 +19,17 @@ def match_family(self):
 
 
 def launch_models(
+    data: DataManager,
     raw_models: list[Models],
     raw_images: list[Path],
 ):
-    data = DataManager()
-    g = raw_models[0]
-    print(type(g))
     logger.info("Start of excecution")
+    data.prepare_images(raw_images)
+
     models: list[Model] = [
         *(match_family(G) for G in raw_models),
     ]
-    gemini = models[0]
-    gemini.load_client()
-    gemini.fire()
+    # gemini = models[0]
+    # gemini.load_client()
+    # gemini.fire()
+    printer.print(models)

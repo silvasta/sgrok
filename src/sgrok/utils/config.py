@@ -1,3 +1,4 @@
+from boltons.strutils import slugify
 import os
 from datetime import date
 from pathlib import Path
@@ -14,7 +15,6 @@ from .path import (
     recursive_root,
 )
 
-# NOTE: move to? constants.py?
 xdg_data_home = Path(os.getenv("XDG_DATA_HOME", os.path.expanduser("~/.local/share")))
 xdg_state_home = Path(os.getenv("XDG_STATE_HOME", os.path.expanduser("~/.local/state")))
 xdg_config_home = Path(os.getenv("XDG_CONFIG_HOME", os.path.expanduser("~/.config")))
@@ -88,36 +88,53 @@ class ConfigManager:
         return ".camp"
 
     @property
-    def tree_file_name(self) -> str:
-        return ".tree.json"
+    def forest_file_name(self) -> str:
+        return ".forest.json"
 
     @property
-    def default_prompt_name(self) -> str:
-        return "prompt.md"
+    def forest_dir(self) -> Path | None:
+        try:
+            return find_project_root(self.forest_file_name)
+        except FileNotFoundError:
+            return None
+
+    @property
+    def forest_file(self) -> Path | None:
+        return self.forest_dir / self.forest_file_name if self.forest_dir else None
 
     @property
     def days_count(self):
         return str((date.today() - date(2000, 1, 1)).days)
 
-    # no property as to many values are dynamic
+    @property
+    def default_prompt_name(self) -> str:
+        return "prompt.md"
+
     def tree_stem(
-        self, type: Literal["", "prompt", "answer"] = "", model: str = "", topic=""
+        self,
+        type: Literal["", "prompt", "answer"] = "",
+        model: str = "",
+        topic="",
     ) -> str:
+        """Assemble file (or folder) name"""
+        # NOTE: type maybe redundant when using model
+        topic: str = slugify(topic, delim="-")
         return "_".join(
             [
-                name_part  # WARN: assert topic name is slugified
+                name_part
                 for name_part in [self.days_count, type, model, topic]
                 if name_part != ""
             ]
         )
 
-    @property
-    def prompt_file_path(self, suffix=".md") -> Path:
-        return self.full_response_dir / self.tree_stem("prompt") / suffix
+    def prompt_file_path(self, suffix=".md", topic="") -> Path:
+        """After processing"""
+        stem = self.tree_stem("prompt", topic=topic)
+        return self.full_response_dir / stem / suffix
 
-    @property
-    def answer_file_path(self, suffix=".md") -> Path:
-        return self.full_response_dir / self.tree_stem("answer") / suffix
+    def answer_file_path(self, suffix=".md", model="", topic="") -> Path:
+        stem = self.tree_stem("answer", topic=topic, model=model)
+        return self.full_response_dir / stem / suffix
 
     @property
     @PathGuard.dir
@@ -153,18 +170,6 @@ class ConfigManager:
     @staticmethod
     def from_env(key: str):
         return os.getenv(key=key)
-
-    @property
-    # TODO: renaiming and refactoring
-    def inside_tree(self) -> bool:
-        """set tree_root if inside tree"""
-        root: Path | None = find_project_root(self.tree_file_name)
-        if root is None:
-            return False
-        else:
-            self.tree_root: Path = root
-            self.tree_file_path: Path = root / self.tree_file_name
-            return True
 
     def load_config(self):
         pass
