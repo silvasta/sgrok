@@ -1,11 +1,10 @@
 import functools
-import os
 import tomllib
 from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Union
-
+import shutil
 from loguru import logger
 
 
@@ -135,3 +134,78 @@ class PathGuard:
             return wrapper
 
         return decorator
+
+    # -------------------------------------------------------------------------
+    #  NEW: Unique Naming Logic
+    # -------------------------------------------------------------------------
+
+    @staticmethod
+    def unique(target: Union[Callable[..., Path], Path]) -> Any:
+        """Hybrid: Ensures the returned path does NOT exist,
+        If it exists, auto-increments suffix (file_1.txt, file_2.txt)"""
+
+        # Case 1: Used as Decorator (@PathGuard.unique)
+        if callable(target):
+
+            @functools.wraps(target)
+            def wrapper(*args, **kwargs):
+                path: Path = target(*args, **kwargs)
+                return PathGuard._get_unique_candidate(path)
+
+            return wrapper
+
+        # Case 2: Direct call (PathGuard.unique(path))
+        return PathGuard._get_unique_candidate(target)
+
+    @staticmethod
+    def _get_unique_candidate(path: Path) -> Path:
+        """Internal logic: Appends counter until a free filename is found."""
+        path = Path(path)
+        if not path.exists():
+            return path
+
+        counter = 1
+        original_stem = path.stem
+        suffix = path.suffix
+        parent = path.parent
+
+        # Safety loop to find free slot
+        while True:
+            new_name = f"{original_stem}_{counter}{suffix}"
+            candidate = parent / new_name
+            if not candidate.exists():
+                return candidate
+            counter += 1
+
+    # -------------------------------------------------------------------------
+    #  NEW: Move & Rotate Logic
+    # -------------------------------------------------------------------------
+
+    @staticmethod
+    def rotate(source: Path, target: Path, reset: bool = True) -> Path:
+        """
+        Moves source to target and handles unique naming collisions.
+        If reset=True, creates an empty file at the original 'src' location.
+        """
+        source = Path(source)
+        target = Path(target)
+
+        if target.is_dir():
+            raise IsADirectoryError(
+                f"PathGuard.rotate expects a file path for 'target', got directory: {target}"
+            )
+        PathGuard._ensure_dir_logic(target.parent)
+
+        if not source.exists():
+            raise FileNotFoundError(f"Cannot rotate missing file: {source}")
+
+        final_target: Path = PathGuard.unique(target)
+
+        shutil.move(str(source), str(final_target))
+        logger.info(f"Moved {source.name} -> {final_target.name}")
+
+        if reset:
+            source.touch()
+            logger.info(f"Reset empty file at: {source}")
+
+        return final_target
