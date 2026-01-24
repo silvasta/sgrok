@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 from typing import Any
 
 from boltons.strutils import slugify
@@ -38,7 +39,7 @@ class DataManager:
         """Setup local folder for conversations, loops and trees"""
         logger.info("Creating new base")
 
-        # NOTE: avoiding creating base in base?
+        # NOTE: avoid creating base in base?
 
         base_name: str = base_name or self.config.base_name
         base_path: Path = PathGuard.dir(Path.cwd() / base_name)
@@ -87,12 +88,18 @@ class DataManager:
                         table.add_row(status, str(base_path))
             printer.print(table)
 
-    def show_forest(self):
-        """Show tree in current directory or above"""
-        # TEST: as soon as some data here
-        self.load_forest()
-        print(self.forest)
-        printer.forest(self.forest)
+    def show_forest(self, mode: Literal["as_tree", "json"]):
+        """Save load forest, print as tree or json file"""
+        try:
+            self.load_forest()
+        except Exception as e:
+            printer.title("There is no forest around...\nnot even a tree")
+            logger.error(e)
+        match mode:
+            case "as_tree":
+                printer.forest(self.forest)
+            case "json":
+                printer.print(self.forest)
 
     def load_forest(self):
         """Load forest to class atribute If inside tree environment"""
@@ -105,6 +112,29 @@ class DataManager:
             self.forest: Forest = Forest.load_state(self.config.forest_file)
             self.local_root_tree: Tree | None = self.forest.find_local_root_tree()
 
+    def tree(self, sprout_path: Path):
+        """Create new sprout, transform local tree into root of new subfolder"""
+
+        sprout: Tree | None = self.forest.find_tree_by_path(sprout_path)
+
+        if sprout is None:
+            logger.error(f"No tree_stem match for {sprout_path=}")
+            printer.fail("No tree found as sprout... ")
+            return
+        printer.success("Found local tree")
+
+        sprout_root = Path(sprout.tree_stem)
+        PathGuard.dir(sprout_root)
+
+        prompt: Path = sprout_root / self.config.default_prompt_name
+        prompt.touch()
+
+        PathGuard.rotate(
+            sprout_path,
+            sprout_root / sprout_path.name,
+            reset=False,
+        )  # NOTE: no changes at Tree object itself, only file system location changed
+
     def load_prompt(self, input_prompt_path=None):
         """Load from cwd for CLI"""
         self.input_prompt_path: Path = (
@@ -116,7 +146,7 @@ class DataManager:
 
     def load_forest_and_prompt(self):
         """Load together for CLI"""
-        self.load_forest()  # NOTE: let it crash softer...
+        self.load_forest()
         self.load_prompt()
 
     def prepare_images(self, images: list[Path]):
@@ -134,7 +164,6 @@ class DataManager:
             logger.debug(f"failed to load for: {image_path}")
 
     def load_system_role(self, role_path: Path | None = None) -> None:
-        # NOTE: pick somehow to cli or with arg, no role if not? -> default role or last role
         self.role_path: Path = role_path or pick_role(path=self.config.role_dir)
         self.system_role: str = self.role_path.read_text()
 
@@ -145,7 +174,7 @@ class DataManager:
 
         previous_model: str = self.local_root_tree.model
 
-        if previous_model == model.value:
+        if previous_model == model.unique:
             logger.debug(f"Match!{previous_model=} == {model=}")
             return self.local_root_tree.id
         else:
@@ -160,7 +189,10 @@ class DataManager:
         content: str,
         full_response: str,
     ):
-        stem: str = self.config.tree_stem("answer", topic=self.topic, model=model.value)
+        stem: str = self.config.tree_stem(
+            topic=self.topic,
+            characteristic=model.unique,
+        )
 
         full_response_path: Path = self.write_full_response(full_response, stem)
         logger.debug(f"Full response written to: {full_response_path=}")
@@ -180,9 +212,10 @@ class DataManager:
         else:
             previous_id: str = self.local_root_tree.id
 
-        self.forest.trees["id"] = Tree(
+        logger.debug(self.forest.trees)
+        self.forest.trees[id] = Tree(
             id=id,
-            model=model.value,
+            model=model.unique,
             tree_stem=stem,
             content=save_content,
             content_path=save_content_path,
@@ -191,6 +224,7 @@ class DataManager:
             ancestor=previous_id,
         )
         logger.info(f"Added new tree {id=}")
+        logger.debug(self.forest.trees)
 
     def write_full_response(self, response: str, stem: str) -> Path:
         full_response_path: Path = self.config.full_response_path(stem=stem)

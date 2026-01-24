@@ -44,7 +44,7 @@ def init(
 def list():
     """Global localization of all bases"""
     # NOTE: logging works, just some formating left
-    # TODO: sub-commands for bases:
+    # sub-commands for bases:
     # - list of path of all bases
     # - check if path exist, active bases
     # - check if file structure fine, fixable, broken, lost -> like forest() below

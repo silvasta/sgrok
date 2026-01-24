@@ -3,17 +3,6 @@ from rich.markdown import Markdown
 from rich.theme import Theme
 from rich.tree import Tree
 
-# NOTE: stored for later use
-colors: dict[str, str] = {
-    "black": "black on white",
-    "blue": "blue",
-    "cyan": "cyan",
-    "green": "green",
-    "magenta": "magenta",
-    "white": "white",
-    "yellow": "yellow",
-}
-
 
 class Printer:
     def __init__(self):
@@ -24,8 +13,9 @@ class Printer:
                 "danger": "bold white on red",
                 "success": "bold white on green",
                 "title": "bold white on cyan",
-                # REMOVE: sub-title
-                # shortcut lables, can change at any moment
+                # shortcut lables: can change at any moment!
+                # REMOVE: sub-title, after creating and applying concept
+                "Title": "bold cyan on white",
                 "sub-title": "bold black on white",
                 "Info": "bold black on white",
                 "bw": "black on white",
@@ -78,15 +68,7 @@ class Printer:
                 style=style,
             )
 
-    def tree(self, label, items: list[str]) -> None:
-        # REMOVE:
-        tree = Tree(f"[bold cyan]{label}[/bold cyan]")
-        for item in items:
-            tree.add(item)
-        self.console.print(tree)
-
     def forest(self, forest_data) -> None:
-        # TEST: forest print
         """Visualizes a Forest model as a nested Rich Tree"""
         # Create the visual root (the Forest itself)
         root_label = (
@@ -106,9 +88,7 @@ class Printer:
             children = by_ancestor.get(ancestor_id, [])
             for child in children:
                 # Create a nice label for each node
-                node_label = (
-                    f"[cyan]ID:[/cyan] {child.id} [dim]({child.tree_stem})[/dim]"
-                )
+                node_label = f"[cyan]ID:[/cyan] {child.tree_stem} [dim]({child.created_at})[/dim]"
                 node_visual = parent_visual.add(node_label)
                 # Recursively add this child's descendants
                 add_children(node_visual, child.id)

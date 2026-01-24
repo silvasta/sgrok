@@ -4,8 +4,6 @@ from pick import pick
 
 from ..core.models import Geminis, Groks, Models
 
-# WARN: file name same as pick library, issue?
-
 
 def picked_models() -> list[Models]:
     """Prepare list of 'Models', send to pick, process result"""

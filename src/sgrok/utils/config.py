@@ -110,36 +110,37 @@ class ConfigManager:
     def default_prompt_name(self) -> str:
         return "prompt.md"
 
-    def tree_stem(
-        self,
-        type: Literal["", "prompt", "answer"] = "",
-        model: str = "",
-        topic="",
-    ) -> str:
+    def tree_stem(self, topic: str = "", characteristic: str = "") -> str:
         """Assemble file (or folder) name"""
         topic: str = slugify(topic, delim="-")
         return "_".join(
             [
                 name_part
-                for name_part in [self.days_count, type, model, topic]
+                for name_part in [self.days_count, topic, characteristic]
                 if name_part != ""
             ]
         )
 
     def prompt_file_path(
-        self, topic="", stem=None, suffix="md", prompt_root=None
+        self, topic="", stem=None, suffix="md", prompt_dir=None
     ) -> Path:
         """After processing"""
-        prompt_root: Path = prompt_root or Path.cwd()
-        stem: str = stem or self.tree_stem("prompt", topic=topic)
-        return prompt_root / f"{stem}.{suffix}"
+        prompt_dir: Path = prompt_dir or Path.cwd()
+        stem: str = stem or self.tree_stem(
+            topic=topic,
+            characteristic="prompt",
+        )
+        return prompt_dir / f"{stem}.{suffix}"
 
     def answer_file_path(
-        self, topic="", model="", stem=None, suffix="md", prompt_root=None
+        self, topic="", model="", stem=None, suffix="md", answer_dir=None
     ) -> Path:
-        prompt_root: Path = prompt_root or Path.cwd()
-        stem: str = stem or self.tree_stem("answer", topic=topic, model=model)
-        return prompt_root / f"{stem}.{suffix}"
+        answer_dir: Path = answer_dir or Path.cwd()
+        stem: str = stem or self.tree_stem(
+            topic=topic,
+            characteristic=model,
+        )
+        return answer_dir / f"{stem}.{suffix}"
 
     @property
     @PathGuard.dir
@@ -147,10 +148,10 @@ class ConfigManager:
         return self.data_home / "full_respone"
 
     @PathGuard.unique  # TEST: unique here sensefull?
-    def full_response_path(  # NOTE: use full time stamp?
+    def full_response_path(
         self, topic="", model="", stem=None, suffix="md", prompt_root=None
     ) -> Path:
-        stem: str = stem or self.tree_stem("answer", topic=topic, model=model)
+        stem: str = stem or self.tree_stem(topic=topic, characteristic=model)
         return self.full_response_dir / f"{stem}.{suffix}"
 
     @property

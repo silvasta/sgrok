@@ -108,8 +108,6 @@ class PathGuard:
         logger.debug(f"Directory ensured: {path}")
         return path
 
-    # TODO: move file, check for override, use in DataManager, rotate_promt etc
-
     @staticmethod
     def file(raise_error=True, default_content: str | None = None):
         """Ensure path is file, write default content and | or raise error"""
@@ -131,10 +129,6 @@ class PathGuard:
             return wrapper
 
         return decorator
-
-    # -------------------------------------------------------------------------
-    #  NEW: Unique Naming Logic
-    # -------------------------------------------------------------------------
 
     @staticmethod
     def unique(target: Union[Callable[..., Path], Path]) -> Any:
@@ -174,10 +168,6 @@ class PathGuard:
                 return candidate
             counter += 1
 
-    # -------------------------------------------------------------------------
-    #  NEW: Move & Rotate Logic
-    # -------------------------------------------------------------------------
-
     @staticmethod
     def rotate(source: Path, target: Path, reset: bool = True) -> Path:
         """
@@ -199,7 +189,9 @@ class PathGuard:
         final_target: Path = PathGuard.unique(target)
 
         shutil.move(str(source), str(final_target))
-        logger.info(f"Moved {source.name} -> {final_target.name}")
+        logger.info(f"Moved {source} -> {final_target}")
+        # TODO: show only like relative path, or make a switch
+        logger.debug(f"Moved {source.name} -> {final_target.name}")
 
         if reset:
             source.touch()

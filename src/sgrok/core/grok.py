@@ -55,6 +55,11 @@ class Grok(Model):
             param |= {
                 "previous_response_id": self.previous_response_id,
             }
+            logger.debug(f"{self.model} using {self.previous_response_id=}")
+            printer.title(
+                f"{self.model.unique} is answering to previous response",
+                "bold black on yellow",
+            )
         if reasoning_effort:
             if not self.model.can_reasoning:
                 logger.warning(f"Attempt to asign {reasoning_effort=} to {self.model=}")
@@ -62,6 +67,7 @@ class Grok(Model):
                 param |= {"reasoning_effort": reasoning_effort}
 
         self.chat: Chat = self.client.chat.create(**param)
+        logger.debug(f"{param=}")
 
     def fire(self, fire=False):
         """Assemble prompt and release"""
@@ -96,7 +102,7 @@ class Grok(Model):
         try:
             full_response: str = str(self.response)
 
-            printer.title("Response Content", style="write")
+            printer.title(f"Response Content ({self.model.unique})", style="write")
             content: str = self.response.content
             printer.md(content)
         except Exception as e:
@@ -125,6 +131,7 @@ class Grok(Model):
 
         except Exception as e:
             logger.error(f"Error for tree {self.model.api_name}\n{e}")
+            # WARN: write here content, etc directly?
 
         logger.info(f"End of {self.model}")  # FIX:
 

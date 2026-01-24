@@ -49,6 +49,15 @@ class Gemini(Model):
                     thinking_budget=thinking_budget
                 ),
             }
+        if self.previous_response_id:
+            # WARN: somehow to declare gemini previous_response_id?
+            # param |= {
+            #     "previous_response_id": self.previous_response_id, }
+            logger.debug(f"{self.model} using {self.previous_response_id=}")
+            printer.title(
+                f"{self.model.unique} is answering to previous response",
+                "bold black on yellow",
+            )
 
     def fire(self):
         """Assemble prompt and release"""
@@ -91,34 +100,43 @@ class Gemini(Model):
     def process_response(self):
         try:
             full_response: str = str(self.response)
+
+            printer.title(f"Response Content ({self.model.unique})", style="write")
+            content: str = self.response.text or ""
+            printer.md(content)
         except Exception as e:
-            logger.error(f"Error for {self.model.api_name}\n{e}")
+            logger.error(f"Error for content: {self.model.api_name}\n{e}")
+
+        if self.response.response_id is None:
+            logger.error(f"Fail with response_id! {self.model=}")
+            id = "FAIL"
+        else:
+            id: str = self.response.response_id
 
         try:
-            printer.title("Response Content", style="write")
-            if self.response.text is None:
-                logger.error(f"Fail with content! {self.model=}")
-                content = "nothing useful..."
-            else:
-                content = self.response.text
-            printer.md(content)
-
-            if self.response.response_id is None:
-                logger.error(f"Fail with response_id! {self.model=}")
-                id = "FAIL"
-            else:
-                id: str = self.response.response_id
-
+            usage: dict[str, int] = {}
             if self.response.usage_metadata is None:
                 logger.error(f"Fail with usage_metadata! {self.model=}")
-                usage = {}
             else:
-                usage: dict[str, int] = self.response.usage_metadata.to_json_dict()
-                # INFO: useful? usage: dict = self.response.to_json_dict()
-                # thougths_token = self.response.usage_metadata.thoughts_token_count
-                # candidates_token = self.response.usage_metadata.candidates_token_count
+                for key, value in self.response.usage_metadata:
+                    if isinstance(value, int):
+                        usage[key] = value
+                    else:
+                        logger.warning(f"Ignoring for usage: ({key=}, {value=})")
+
+            #      NOTE: form response := {
+            #     'candidates_token_count': 64,
+            #     'prompt_token_count': 35,
+            #     'prompt_tokens_details': [{'modality': 'TEXT', 'token_count': 35}],
+            #     'thoughts_token_count': 501,
+            #     'total_token_count': 600 }
+
+        except Exception as e:
+            logger.error(f"Error for usage: {self.model.api_name}\n{e}")
+
             printer.print(usage)
 
+        try:
             self.data.process_response(
                 id=id,
                 model=self.model,
@@ -127,8 +145,8 @@ class Gemini(Model):
                 full_response=full_response,
             )
         except Exception as e:
-            logger.error(f"Error for {self.model.api_name}")
-            logger.error(e)
+            logger.error(f"Error for tree {self.model.api_name}\n{e}")
+            # WARN: write here content, etc directly?
 
     def demo_pdf(self):
         client = genai.Client()

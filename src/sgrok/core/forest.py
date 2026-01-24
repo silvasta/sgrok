@@ -64,9 +64,17 @@ class Forest(BaseModel):
             raise AttributeError(f"Invalid {tree_file_path=}")
 
         forest: "Forest" = cls.model_validate_json(tree_file_path.read_text())
-        logger.info(f"Loaded {len(forest.trees)=} Trees to Forest")
+        logger.info(f"Forest loaded with {len(forest.trees)} Trees")
 
         return forest
+
+    def find_tree_by_path(self, sprout_path: Path) -> Tree | None:
+        # WARNING: so far only with relative path in local folder (=file.stem)
+        sprout_stem: str = sprout_path.stem
+        for tree in self.trees.values():
+            if tree.tree_stem == sprout_stem:
+                return tree
+        return None
 
     def find_local_root_tree(
         self,
@@ -84,7 +92,8 @@ class Forest(BaseModel):
             return None
 
         candidates: list[Tree] = []
-        lookup_stem: str = str(local_path.parent).split("/")[-1]
+        lookup_stem: str = str(local_path).split("/")[-1]
+        logger.debug(f"{lookup_stem=}")
 
         for tree in self.trees.values():
             if tree.tree_stem == lookup_stem:

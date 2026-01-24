@@ -11,7 +11,7 @@ from .grok import Grok
 from .models import Geminis, Groks, Models
 
 DRYRUN = True
-DRYRUN = False
+DRYRUN = False  # WARNING: check DRYRUN
 
 
 def match_family(data, model):
@@ -38,15 +38,15 @@ def launch_models(
     ]
 
     while not fire:
-        printer.md("Summary of Release", style="bold white on magenta", H=1)
+        printer.md("Summary of Release", style="bold red on white", H=1)
         printer.md(data.prompt)
 
         for model in models:
-            printer.md(model.model)
-        printer.sub_title(f"{data.role_path}", color="red")
-        printer.md(f"{data.system_role=}", style="red")
+            printer.print(model.model)
+        printer.print(data.role_path)
+        printer.md(f"Role: {data.system_role}", style="yellow")
 
-        printer.title("Last check before deployment")
+        printer.title("Last check before deployment", style="bold white on red")
 
         match command := input("type 'ok' to launch, 'r' to reload: "):
             case "ok":
@@ -69,7 +69,7 @@ def launch_models(
             printer.print(model.model.api_name)
             time.sleep(1)
 
-    printer.success("# TODO: print results. what is useful, needed?")
+    printer.title("Models finished to run, storing data, au revoir!")
 
     data.process_files()
     logger.info("All processes finished")

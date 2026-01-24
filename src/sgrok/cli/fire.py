@@ -68,7 +68,7 @@ def fire(
         bool,
         typer.Option(
             "--pick-model",
-            "-m",  # TODO: picker for model
+            "-m",  # NOTE: picker for model
             help="Pick model(s) Overrides other model selections!",
         ),
     ] = False,
@@ -86,7 +86,7 @@ def fire(
         bool,
         typer.Option(
             "--pick-image",
-            "-I",  # TODO: picker for image
+            "-I",  # NOTE: picker for image
             help="Pick image(s) from cwd",
         ),
     ] = False,
@@ -95,17 +95,17 @@ def fire(
         bool,
         typer.Option(
             "--pick-role",
-            "-r",  # TODO: picker for role
+            "-r",  # NOTE: picker for role
             help="Avoid confirmation step before API call",
         ),
     ] = False,
 ):
-    """Load models, compile local prompt and fire a battery"""
+    """Load models and data, assemble prompt and fire a battery"""
 
     data: DataManager = ctx.obj["data"]
     data.load_forest_and_prompt()
 
-    printer.title("Preparing Models...")
+    printer.title("Preparing Models...", style="Title")
     models: list[Models] = [
         *(xai_models or []),
         *(google_models or []),
@@ -115,7 +115,7 @@ def fire(
     printer.md(f"...{len(models)=} selected for pipeline")
 
     if len(models) > 0:
-        printer.title("Preparing Images...")
+        printer.title("Preparing Images...", style="Title")
         images: list[Path] = [
             *(images or []),
             *(picked_images() if pick_model else []),
@@ -125,7 +125,6 @@ def fire(
 
         # NEXT: pdf and other files
 
-        # NOTE: role missing, general: prepare data here or in central?
         launch_models(data, models, images, fire)
     else:
         logger.error(f"launching {len(models)=} makes no sense...")

@@ -10,7 +10,7 @@ from .fire import fire
 from .forest import app as forest_app
 from .loop import loop
 from .show import app as show_app
-from .tree import app as tree_app
+from .tree import tree
 
 
 def main() -> None:
@@ -26,13 +26,33 @@ app = typer.Typer(
 
 # app.add_typer(loop_app)
 # app.add_typer(fire_app)
-app.add_typer(tree_app)  # TODO: tree as single
-app.add_typer(forest_app)  # TODO: forest multiple commands
+# app.add_typer(tree_app)
+app.add_typer(forest_app)
 app.add_typer(bases_app)
 app.add_typer(show_app)
 
+
 app.command()(fire)
+app.command()(tree)
 app.command()(loop)
+
+
+@app.command()
+@logger_catch
+def hi(ctx: typer.Context):
+    """Ping CLI and check if data and config is loaded"""
+    printer.md("**CLI works** _hopefully_ with **Markdown**\n\n1,2, `test`")
+    printer.md("TODO\n- finish the app!\n- Crush the exam 󰈸", H=2)
+    printer.md("""
+    ```python
+    data: DataManager = ctx.obj["data"]
+    config: ConfigManager = data.config
+    ```
+    """)
+    data: DataManager = ctx.obj["data"]
+    config: ConfigManager = data.config
+    printer.print(config.project_root)
+    printer.print(config.data_home)
 
 
 @app.callback()
@@ -53,24 +73,6 @@ def main_callback(
     # for debug  purposes in case somthing went wrong in the pipeline
     if ctx.invoked_subcommand is not None:
         logger.debug("Welcome to main_callback")
-
-
-@app.command()
-@logger_catch
-def hi(ctx: typer.Context):
-    """Ping CLI and check if data and config is loaded"""
-    printer.md("**CLI works** _hopefully_ with **Markdown**\n\n1,2, `test`")
-    printer.md("TODO\n- finish the app!\n- Crush the exam 󰈸", H=2)
-    printer.md("""
-    ```python
-    data: DataManager = ctx.obj["data"]
-    config: ConfigManager = data.config
-    ```
-    """)
-    data: DataManager = ctx.obj["data"]
-    config: ConfigManager = data.config
-    printer.print(config.project_root)
-    printer.print(config.data_home)
 
 
 if __name__ == "__main__":

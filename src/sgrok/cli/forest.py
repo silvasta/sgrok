@@ -22,20 +22,25 @@ def main_callback(ctx: typer.Context):
     printer.title(f"Welcome to {__name__}!", style="sub-title")
 
 
+# TODO: sub-commands for forest:
+# - compare master tree file with local nodes and edges
+# - repair structure: recover, remove, replace.. or warn
+
+
 @app.command()
 @logger_catch
-def forest():
-    """Local inspection of all trees and master tree file"""
-    # TODO: sub-commands for forest:
-    # - print tree in console (somewhen, plot graphic)
-    # - compare master tree file with local nodes and edges
-    # - repair structure: recover, remove, replace.. or warn
-    data = DataManager()
-    try:  # this should usually raise, no tree - no forest - no execution
-        data.show_forest()
-    except Exception as e:
-        printer.title("There is no forest around...\nnot even a tree")
-        logger.error(e)
+def tree(ctx: typer.Context):
+    """Show forest structure as tree"""
+    data: DataManager = ctx.obj["data"]
+    data.show_forest(mode="as_tree")
+
+
+@app.command()
+@logger_catch
+def file(ctx: typer.Context):
+    """Show forest as print of master tree file"""
+    data: DataManager = ctx.obj["data"]
+    data.show_forest(mode="json")
 
 
 if __name__ == "__main__":
