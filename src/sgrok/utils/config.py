@@ -117,7 +117,6 @@ class ConfigManager:
         topic="",
     ) -> str:
         """Assemble file (or folder) name"""
-        # NOTE: type maybe redundant when using model
         topic: str = slugify(topic, delim="-")
         return "_".join(
             [
@@ -128,34 +127,31 @@ class ConfigManager:
         )
 
     def prompt_file_path(
-        self, prompt_root=None, stem=None, suffix=".md", topic=""
+        self, topic="", stem=None, suffix="md", prompt_root=None
     ) -> Path:
         """After processing"""
         prompt_root: Path = prompt_root or Path.cwd()
         stem: str = stem or self.tree_stem("prompt", topic=topic)
-        return prompt_root / stem / suffix
+        return prompt_root / f"{stem}.{suffix}"
 
     def answer_file_path(
-        self, prompt_root=None, stem=None, suffix=".md", model="", topic=""
+        self, topic="", model="", stem=None, suffix="md", prompt_root=None
     ) -> Path:
         prompt_root: Path = prompt_root or Path.cwd()
         stem: str = stem or self.tree_stem("answer", topic=topic, model=model)
-        return prompt_root / stem / suffix
+        return prompt_root / f"{stem}.{suffix}"
 
     @property
     @PathGuard.dir
     def full_response_dir(self) -> Path:
         return self.data_home / "full_respone"
 
-    @property
-    def full_response_path(self, suffix=".txt") -> Path:
-        # WARN: stem could be shit
-        return self.full_response_dir / self.tree_stem() / suffix
-
-    @property
-    def usage_file_path(self) -> Path:
-        """save path local"""  # WARN: stem could be shit
-        return self.data_home / self.tree_stem() / ".json"
+    @PathGuard.unique  # TEST: unique here sensefull?
+    def full_response_path(  # NOTE: use full time stamp?
+        self, topic="", model="", stem=None, suffix="md", prompt_root=None
+    ) -> Path:
+        stem: str = stem or self.tree_stem("answer", topic=topic, model=model)
+        return self.full_response_dir / f"{stem}.{suffix}"
 
     @property
     @PathGuard.dir
@@ -175,6 +171,7 @@ class ConfigManager:
 
     @staticmethod
     def from_env(key: str):
+        # TODO: check using this in Model
         return os.getenv(key=key)
 
     def load_config(self):

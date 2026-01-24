@@ -7,12 +7,14 @@ from .models import Models
 
 class Model(ABC):
     # - - - __init__ - - - #
-    model: Models
     data: DataManager
+    model: Models
     # - - - load_client - - - #
     client: Any
+    # - - -  load_chat - - - #
     chat: Any
-    # response
+    # - - - Fire - - - #
+    response: Any
 
     @abstractmethod
     def load_client(self, *args, **kwargs):

@@ -30,6 +30,7 @@ class Printer:
                 "Info": "bold black on white",
                 "bw": "black on white",
                 "wb": "white on black",
+                "write": "bold white on green",
             }
         )
         self.console = Console(theme=self.custom_theme)
@@ -106,7 +107,7 @@ class Printer:
             for child in children:
                 # Create a nice label for each node
                 node_label = (
-                    f"[cyan]ID:[/cyan] {child.id} [dim]({child.prompt_path.stem})[/dim]"
+                    f"[cyan]ID:[/cyan] {child.id} [dim]({child.tree_stem})[/dim]"
                 )
                 node_visual = parent_visual.add(node_label)
                 # Recursively add this child's descendants

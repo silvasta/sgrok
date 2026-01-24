@@ -2,8 +2,8 @@
 # - multi conversation
 #   - tree
 #   - id management
-# - image
 # - pdf
 # - loop
 # - usage
+# - image creation
 # - tui

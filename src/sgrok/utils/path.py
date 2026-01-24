@@ -78,15 +78,10 @@ def pyproject_sns() -> SimpleNamespace:
 def pyproject_name() -> str:
     """Fetches metadata from the [project] section in pyproject.toml"""
     pyproject: SimpleNamespace = pyproject_sns()
-    return pyproject.project.name  # WARN: error not catched
+    return pyproject.project.name  # INFO: error not catched
 
 
 class PathGuard:
-    # TODO: merge PathGuard with other Path utils?
-    # - for sure xdg homes make sense here, they probably already cause troubles because of cyclic import
-    # - find_project_root is probably used to universal, no need for more than just the function
-    # - toml loader? probably better own class
-    # WARNING: cyclic imports
     """Centralized path enforcement toolkit."""
 
     @staticmethod
@@ -112,6 +107,8 @@ class PathGuard:
         path.mkdir(parents=True, exist_ok=True)
         logger.debug(f"Directory ensured: {path}")
         return path
+
+    # TODO: move file, check for override, use in DataManager, rotate_promt etc
 
     @staticmethod
     def file(raise_error=True, default_content: str | None = None):
@@ -206,6 +203,6 @@ class PathGuard:
 
         if reset:
             source.touch()
-            logger.info(f"Reset empty file at: {source}")
+            logger.debug(f"Reset empty file at: {source}")
 
         return final_target

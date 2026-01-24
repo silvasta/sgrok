@@ -1,4 +1,5 @@
 import typer
+from loguru import logger
 
 from ..core.data import DataManager
 from ..utils.log import logger_catch
@@ -32,8 +33,9 @@ def forest():
     data = DataManager()
     try:  # this should usually raise, no tree - no forest - no execution
         data.show_forest()
-    except Exception:
+    except Exception as e:
         printer.title("There is no forest around...\nnot even a tree")
+        logger.error(e)
 
 
 if __name__ == "__main__":

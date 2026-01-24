@@ -1,4 +1,5 @@
 from abc import ABCMeta, abstractmethod
+from ..utils.print import printer
 from enum import Enum, EnumMeta
 
 
@@ -27,11 +28,27 @@ class Models(Enum, metaclass=AbstractEnum):
         """Full name that is used for API call"""
         raise NotImplementedError(f"Missing state transission validation for: {self}")
 
+    @property
+    @abstractmethod
+    def category_unique(self) -> str:
+        """Unique bidirectional identifier for model category (company)"""
+        raise NotImplementedError(f"Missing category_unique for class: {type[self]}")
+
+    @property
+    def unique(self) -> str:
+        """Unique bidirectional identifier for single model"""
+        return f"{self.category_unique}-{self.value}"
+
 
 class Geminis(Models):
     G3 = "g3"
     G3I = "g3i"
     G3F = "g3f"
+
+    @property
+    def category_unique(self) -> str:
+        """Used for pydantic Models -> str -> Models and for CLI"""
+        return "g"
 
     @property
     def api_name(self) -> str:
@@ -50,6 +67,11 @@ class Groks(Models):
     G4FNR = "g4fn"
     G4 = "g4"
     G2 = "g2"
+
+    @property
+    def category_unique(self) -> str:
+        """Used for pydantic Models -> str -> Models and for CLI"""
+        return "x"
 
     @property
     def api_name(self) -> str:
@@ -107,7 +129,7 @@ class Groks(Models):
             case Groks.G2:
                 return image
 
-    @staticmethod  # AI: difference between static- and classmethod?
+    @staticmethod
     def match_token(token_name: str) -> str:
         """Match from response token name to price list token name"""
         assignment: dict[str, str] = {
@@ -147,6 +169,6 @@ class Groks(Models):
                 cost: float = token_price * token / 1_000_000
                 total_cost += cost
                 total_token += token
-        print(f"{total_token=}")
-        print(f"{total_cost=}")
+        printer.print(f"{total_token=}")
+        printer.print(f"{total_cost=}")
         return total_cost, total_token

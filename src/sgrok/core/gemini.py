@@ -1,5 +1,3 @@
-from sgrok.cli.show import config
-import os
 from pathlib import Path
 
 from google import genai
@@ -7,7 +5,6 @@ from google.genai import Client, types
 from google.genai.chats import Chat
 from google.genai.types import GenerateContentResponse
 from loguru import logger
-from PIL import Image
 
 from ..utils.print import printer
 from .base_model import Model
@@ -16,14 +13,15 @@ from .models import Geminis
 
 
 class Gemini(Model):
+    # - - - __init__ - - - #
     model: Geminis
-    data: DataManager
+    previous_response_id: str | None = None
     # - - - load_client - - - #
     client: Client
     # - - -  load_chat - - - #
     chat: Chat
     # - - - Fire - - - #
-    thinking_budget: int = -1  # -1 = dynamic, 0 = off, 1024 = high
+    response: GenerateContentResponse
 
     def __init__(
         self,
@@ -35,41 +33,46 @@ class Gemini(Model):
         self.model: Geminis = model
         self.load_client()
         # chat
-        # NOTE: previous_response_id
-        self.prepare_chat()
-        self.thinking_budget: int = thinking_budget
+        self.previous_response_id: str = self.data.get_previous_id(model)
+        self.prepare_chat(thinking_budget)
 
     def load_client(self):
-        self.client = Client(api_key=os.getenv(key="GEMINI_API_KEY"))
+        self.client = Client(api_key=self.data.config.from_env(key="GEMINI_API_KEY"))
         logger.debug("Client loaded")
 
-    def prepare_chat(self):
+    def prepare_chat(self, thinking_budget: int | None):
         self.contents: list = []
         self.content_config: dict = {}
-        if self.thinking_budget:
+        if thinking_budget:
             self.content_config |= {
                 "thinking_config": types.ThinkingConfig(
-                    thinking_budget=self.thinking_budget
-                )
+                    thinking_budget=thinking_budget
+                ),
             }
 
     def fire(self):
         """Assemble prompt and release"""
+
+        logger.info("Start assembling prompt")
         self.attach_role()
         self.attach_prompt()
         self.attach_image()
+        # TODO: attach_files()
 
+        logger.info("Fire")
         self.response: GenerateContentResponse = self.client.models.generate_content(
             model=self.model.api_name,
             contents=self.contents,
             config=types.GenerateContentConfig(**self.content_config),
         )
+
+        logger.info("Got response, start processing...")
+        self.process_response()
+
         # NOTE: idea 2, propably for single shot
         # self.response: GenerateContentResponse = self.chat.send_message(
         #     self.data.prompt,
-        #     config,
-        # )
-        self.process_response()
+        #     config,)
 
     def attach_role(self):
         role: str = self.data.system_role
@@ -86,22 +89,43 @@ class Gemini(Model):
             self.contents.append(i)
 
     def process_response(self):
-        # NEXT: gemini response
         try:
-            printer.print(self.response)
-            printer.success("Response Content")
-            content = self.response.text
-            printer.print(content)
-            # transform protocol buffer to dict
-            usage = self.response.usage_metadata
-            thougths_token = self.response.usage_metadata.thoughts_token_count
-            candidates_token = self.response.usage_metadata.candidates_token_count
-            printer.print(f"{usage=}")
-            printer.print(f"{thougths_token=}")
-            printer.print(f"{candidates_token=}")
-
             full_response: str = str(self.response)
-            print(full_response)
+        except Exception as e:
+            logger.error(f"Error for {self.model.api_name}\n{e}")
+
+        try:
+            printer.title("Response Content", style="write")
+            if self.response.text is None:
+                logger.error(f"Fail with content! {self.model=}")
+                content = "nothing useful..."
+            else:
+                content = self.response.text
+            printer.md(content)
+
+            if self.response.response_id is None:
+                logger.error(f"Fail with response_id! {self.model=}")
+                id = "FAIL"
+            else:
+                id: str = self.response.response_id
+
+            if self.response.usage_metadata is None:
+                logger.error(f"Fail with usage_metadata! {self.model=}")
+                usage = {}
+            else:
+                usage: dict[str, int] = self.response.usage_metadata.to_json_dict()
+                # INFO: useful? usage: dict = self.response.to_json_dict()
+                # thougths_token = self.response.usage_metadata.thoughts_token_count
+                # candidates_token = self.response.usage_metadata.candidates_token_count
+            printer.print(usage)
+
+            self.data.process_response(
+                id=id,
+                model=self.model,
+                usage=usage,
+                content=content,
+                full_response=full_response,
+            )
         except Exception as e:
             logger.error(f"Error for {self.model.api_name}")
             logger.error(e)

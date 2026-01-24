@@ -37,7 +37,6 @@ class ProjectApp(App):
 
     CSS_PATH = "sgrok.tcss"
     BINDINGS: list[Binding] = [
-        # TODO: something like default commands/bindings
         Binding("ctrl+z", "suspend_process"),
     ]
     SCREENS: dict[str, Type[Screen]] = {

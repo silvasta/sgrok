@@ -71,5 +71,5 @@ def launch_models(
 
     printer.success("# TODO: print results. what is useful, needed?")
 
-    data.process_files()  # NEXT: most  important
+    data.process_files()
     logger.info("All processes finished")

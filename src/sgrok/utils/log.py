@@ -12,7 +12,6 @@ from .path import find_project_root, pyproject_log_section
 _is_configured = False
 
 
-# TODO: integrate in CLI and call with logfile name
 def setup_logging(
     project_root: Path | None = None,
     log_level_override: str | None = None,

@@ -10,22 +10,31 @@ from ..core.models import Models
 
 
 class Tree(BaseModel):
-    """Tree with id and file data for 1 nested folder"""
+    """Tree with id and file data for 1 prompt/answer pair
+    evolves to nested folder root when selected to sprout"""
 
-    id: str
-    model: Models
+    id: str  # from response, most important value
+    model: str  # NOTE: check Enum -> pydantic -> Enum
     created_at: datetime = Field(default_factory=datetime.now)
-    # TODO: status: (pending,processing,done,failed)
 
+    # NOTE: status: (pending,processing,done,failed) ?
+
+    # - - - From Prompt - - - #
     tree_stem: str
-    parent_path: Path
-    full_response_path: Path | None  # backup path with all files
 
-    usage: dict[str, str] = Field(default_factory=dict)
+    # - - - From Response - - - #
+    # token usage
+    usage: dict[str, int] = Field(default_factory=dict)
+    # backup path with all files
+    full_response_path: Path | None  # absolute path that should not change
 
-    # family tree
+    # - so far OPTIONAL
+    content: str | None = None  # for big loops without file system tree or forest
+    # HACK:  content: Path | str ? probably never used both simultaniously
+    content_path: Path | None = None  # for local work when file system matters most
+
+    # - - - Family Tree, from file system or Forest - - - #
     ancestor: str = ""  # id, default "" for top folder (multiple roots possible)
-    descendant: list[str] = []
 
 
 class Forest(BaseModel):
@@ -34,7 +43,7 @@ class Forest(BaseModel):
     tree_file_path: Path  # the master tree file (stands and falls with the base)
     created_at: datetime = Field(default_factory=datetime.now)
     last_updated: datetime | None = None
-    # the family tree of roots of trees in forest
+    # the family tree of roots of sprouts from trees in forest
     trees: dict[str, Tree] = Field(default_factory=dict)
 
     def save_state(self):
@@ -59,12 +68,26 @@ class Forest(BaseModel):
 
         return forest
 
-    def find_local_tree(
-        self, local_path: Path, mode: Literal["father", "youngest"] = "father"
-    ) -> Tree:
+    def find_local_root_tree(
+        self,
+        local_path: Path | None = None,
+        mode: Literal["father", "youngest"] = "father",
+    ) -> Tree | None:
+        """Find root Tree of the current location in subfolders,
+        top folder has no root Tree -> None"""
+
+        local_path: Path = local_path or Path.cwd()
+        logger.debug(f"{local_path=}")
+
+        if local_path == self.tree_file_path.parent:
+            logger.debug("Located in root directory, returning None")
+            return None
+
         candidates: list[Tree] = []
+        lookup_stem: str = str(local_path.parent).split("/")[-1]
+
         for tree in self.trees.values():
-            if tree.parent_path == local_path.parent:
+            if tree.tree_stem == lookup_stem:
                 logger.debug("found tree in cwd:", tree)
                 candidates.append(tree)
 
@@ -75,26 +98,33 @@ class Forest(BaseModel):
                 logger.error("No local tree in Forest!")
                 raise FileNotFoundError("No match found of tree_stem with local_path")
             case 1:
-                final_tree: Tree = candidates[0]
                 logger.debug("found 1 root")
+                final_tree: Tree = candidates[0]
+                return final_tree
             case _:
                 logger.info(f"using method: {mode=}")
+                logger.debug(f"processing {len(candidates)} trees")
+                raise FileNotFoundError(
+                    "To much matches found of tree_stem with local_path"
+                )
 
-        logger.debug(f"processing {len(candidates)} trees")
-        match mode:  # 2 or more trees in sub folder
-            case "father":
-                for tree in candidates:
-                    if tree.parent_path == tree.tree_stem:
-                        final_tree: Tree = tree
-                        logger.debug("found root")
-            case "youngest":
-                final_tree: Tree = max(
-                    next(tree.created_at for tree in candidates)
-                )  # TEST: does this work?
-            case _:
-                raise AttributeError(f"No matching {mode=}!")
+        # NOTE: later on multiple selections should be possible,
+        # - f.e. last tree in flat/folder structure
 
-        return final_tree
+        # match mode:  # 2 or more trees in sub folder
+        #     case "father":
+        #         for tree in candidates:
+        #             if tree.parent_path == tree.tree_stem:
+        #                 final_tree: Tree = tree
+        #                 logger.debug("found root")
+        #     case "youngest":
+        #         final_tree: Tree = max(
+        #             next(tree.created_at for tree in candidates)
+        #         )
+        #     case _:
+        #         raise AttributeError(f"No matching {mode=}!")
+        #
+        # return final_tree
 
 
 @contextmanager

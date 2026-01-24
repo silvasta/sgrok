@@ -1,4 +1,3 @@
-from ast import For
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +12,7 @@ from ..utils.config import ConfigManager
 from ..utils.pick import pick_role
 from ..utils.print import printer
 from .forest import Forest, Tree
-from .models import Models, Groks, Geminis
+from .models import Models
 
 
 class DataManager:
@@ -24,6 +23,7 @@ class DataManager:
     forest: Forest  # loaded before model preparation
     prompt: str
     input_images: list[Any] = []  # str for base64 but what else?
+    answer_paths: list[Path] = []
 
     def __init__(self, config: ConfigManager | None = None):
         self.config: ConfigManager = config or ConfigManager()
@@ -103,18 +103,14 @@ class DataManager:
             logger.info(f"Loading tree from: {self.config.forest_file}")
             # HACK: use somehow contextmanager
             self.forest: Forest = Forest.load_state(self.config.forest_file)
-            self.local_tree_root: Tree | None = (
-                None  # NOTE: maybe handle top folder tree root better
-                if self.config.forest_dir == Path.cwd()
-                else self.forest.find_local_tree(Path.cwd())
-            )
+            self.local_root_tree: Tree | None = self.forest.find_local_root_tree()
 
     def load_prompt(self, input_prompt_path=None):
         """Load from cwd for CLI"""
-        input_prompt_path: Path = (
+        self.input_prompt_path: Path = (
             input_prompt_path or Path.cwd() / self.config.default_prompt_name
         )
-        self.prompt: str = input_prompt_path.read_text()
+        self.prompt: str = self.input_prompt_path.read_text()
         firstline: str = self.prompt.split("\n")[0]
         self.topic: str = slugify(firstline, delim="-")
 
@@ -144,20 +140,79 @@ class DataManager:
 
     def get_previous_id(self, model: Models) -> str | None:
         """Return previous ID only for same class of Models"""
-        if self.local_tree_root is None:
+        if self.local_root_tree is None:
             return None
 
-        previous_model: Models = self.local_tree_root.model
+        previous_model: str = self.local_root_tree.model
 
-        if previous_model == model:
+        if previous_model == model.value:
             logger.debug(f"Match!{previous_model=} == {model=}")
-            return self.local_tree_root.id
+            return self.local_root_tree.id
         else:
             logger.debug(f"No match!{previous_model=} != {model=}")
             return None
 
-    def process_files(self):
-        pass
+    def process_response(
+        self,
+        id: str,
+        model: Models,
+        usage: dict[str, int],
+        content: str,
+        full_response: str,
+    ):
+        stem: str = self.config.tree_stem("answer", topic=self.topic, model=model.value)
+
+        full_response_path: Path = self.write_full_response(full_response, stem)
+        logger.debug(f"Full response written to: {full_response_path=}")
+
+        answer_path: Path = self.write_content(content, stem=stem)
+        logger.debug(f"Content written to: {answer_path=}")
+        self.answer_paths.append(answer_path)
+
+        printer.md("Content written to:", H=3, style="write")
+        printer.print(answer_path.name)
+
+        save_content = None
+        save_content_path = None
+
+        if self.local_root_tree is None:  # root folder
+            previous_id: str = ""
+        else:
+            previous_id: str = self.local_root_tree.id
+
+        self.forest.trees["id"] = Tree(
+            id=id,
+            model=model.value,
+            tree_stem=stem,
+            content=save_content,
+            content_path=save_content_path,
+            usage=usage,
+            full_response_path=full_response_path,
+            ancestor=previous_id,
+        )
+        logger.info(f"Added new tree {id=}")
+
+    def write_full_response(self, response: str, stem: str) -> Path:
+        full_response_path: Path = self.config.full_response_path(stem=stem)
+        full_response_path.write_text(response)
+        return full_response_path
+
+    def write_content(self, content: str, stem: str) -> Path:
+        answer_path: Path = PathGuard.unique(self.config.answer_file_path(stem=stem))
+        answer_path.write_text(content)
+        return answer_path
 
     def rotate_prompt(self):
-        pass
+        new_prompt_path: Path = self.config.prompt_file_path(topic=self.topic)
+        PathGuard.rotate(
+            source=self.input_prompt_path, target=new_prompt_path, reset=True
+        )
+
+    def process_files(self):
+        logger.info("Writing forest")
+        self.forest.save_state()
+        self.rotate_prompt()
+        logger.debug("New prompt created")
+        printer.title("Answer Paths", style="warning")
+        for path in self.answer_paths:
+            printer.print(Path(path.name), style="warning")

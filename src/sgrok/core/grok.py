@@ -1,6 +1,3 @@
-import json
-import os
-from pathlib import Path
 from typing import Any, Literal
 
 from google.protobuf import json_format
@@ -20,7 +17,6 @@ class Grok(Model):
     model: Groks
     previous_response_id: str | None = None
     # - - - load_client - - - #
-    timeout: int = 3600
     client: Client
     # - - -  load_chat - - - #
     chat: Chat
@@ -31,18 +27,21 @@ class Grok(Model):
         self,
         data: DataManager,
         model: Groks,
+        timeout: int = 3600,
         reasoning_effort: Literal["high", "low"] | None = None,
-        store_messages: bool = False,  # WARNING: set store_messages to True
+        store_messages: bool = True,  # WARNING: set store_messages to True
     ):
         self.data: DataManager = data
         self.model: Groks = model
-        self.load_client()
+        self.load_client(timeout)
         # chat
         self.previous_response_id: str = self.data.get_previous_id(model)
         self.prepare_chat(store_messages, reasoning_effort)
 
-    def load_client(self):
-        self.client = Client(api_key=os.getenv(key="XAI_API_KEY"), timeout=self.timeout)
+    def load_client(self, timeout):
+        self.client = Client(
+            api_key=self.data.config.from_env(key="XAI_API_KEY"), timeout=timeout
+        )
         logger.debug("Client loaded")
 
     def prepare_chat(
@@ -66,13 +65,16 @@ class Grok(Model):
 
     def fire(self, fire=False):
         """Assemble prompt and release"""
+        logger.info("Start assembling prompt")
         self.attach_role()
         self.attach_prompt()
         self.attach_image()
-        # - files
-        # Fire
+        # TODO: attach_files()
+
+        logger.info("Fire")
         self.response: Response = self.chat.sample()
-        # finish
+
+        logger.info("Got response, start processing...")
         self.process_response()
 
     def attach_role(self):
@@ -92,21 +94,43 @@ class Grok(Model):
 
     def process_response(self):
         try:
-            content: str = self.response.content
-            printer.success("Response Content")
-            printer.print(content)
-            # transform protocol buffer to dict
-            usage: str = json_format.MessageToJson(self.response.usage)
-            printer.print(usage)
             full_response: str = str(self.response)
-        except Exception as e:
-            logger.error(f"Error for {self.model.api_name}")
-            logger.error(e)
-        # NEXT: grok response to data
 
-    def demo_files():
+            printer.title("Response Content", style="write")
+            content: str = self.response.content
+            printer.md(content)
+        except Exception as e:
+            logger.error(f"Error for content: {self.model.api_name}\n{e}")
+
+        # usage
+        try:
+            usage: dict[str, int] = json_format.MessageToDict(self.response.usage)
+            printer.print(usage)
+        except Exception as e:
+            logger.error(f"Error for usage: {self.model.api_name}\n{e}")
+        # usage calculation (still bugs... and not so important to let usage crash)
+        try:
+            self.model.usage_cost(token_usage=usage)  # prints by itself
+        except Exception as e:
+            logger.error(f"Error for usage calculcation: {self.model.api_name}\n{e}")
+
+        try:
+            self.data.process_response(
+                id=self.response.id,
+                model=self.model,
+                usage=usage,
+                content=content,
+                full_response=full_response,
+            )
+
+        except Exception as e:
+            logger.error(f"Error for tree {self.model.api_name}\n{e}")
+
+        logger.info(f"End of {self.model}")  # FIX:
+
+    def demo_files(self):
         # TASK: Grok file handling
-        client = Client(api_key=os.getenv("XAI_API_KEY"))
+        client = Client(self.data.config.from_env("XAI_API_KEY"))
         # Upload a file from disk
         file: Any = client.files.upload("/path/to/your/document.pdf")
         print(f"File ID: {file.id}")
