@@ -127,14 +127,20 @@ class ConfigManager:
             ]
         )
 
-    def prompt_file_path(self, suffix=".md", topic="") -> Path:
+    def prompt_file_path(
+        self, prompt_root=None, stem=None, suffix=".md", topic=""
+    ) -> Path:
         """After processing"""
-        stem = self.tree_stem("prompt", topic=topic)
-        return self.full_response_dir / stem / suffix
+        prompt_root: Path = prompt_root or Path.cwd()
+        stem: str = stem or self.tree_stem("prompt", topic=topic)
+        return prompt_root / stem / suffix
 
-    def answer_file_path(self, suffix=".md", model="", topic="") -> Path:
-        stem = self.tree_stem("answer", topic=topic, model=model)
-        return self.full_response_dir / stem / suffix
+    def answer_file_path(
+        self, prompt_root=None, stem=None, suffix=".md", model="", topic=""
+    ) -> Path:
+        prompt_root: Path = prompt_root or Path.cwd()
+        stem: str = stem or self.tree_stem("answer", topic=topic, model=model)
+        return prompt_root / stem / suffix
 
     @property
     @PathGuard.dir
@@ -142,7 +148,7 @@ class ConfigManager:
         return self.data_home / "full_respone"
 
     @property
-    def full_response_file_path(self, suffix=".txt") -> Path:
+    def full_response_path(self, suffix=".txt") -> Path:
         # WARN: stem could be shit
         return self.full_response_dir / self.tree_stem() / suffix
 

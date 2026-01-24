@@ -19,13 +19,15 @@ class Printer:
     def __init__(self):
         self.custom_theme = Theme(
             {
-                "info": "bold black on white",
+                "info": "black on white",
                 "warning": "yellow",
                 "danger": "bold white on red",
                 "success": "bold white on green",
                 "title": "bold white on cyan",
-                "sub-title": "bold black on white",
+                # REMOVE: sub-title
                 # shortcut lables, can change at any moment
+                "sub-title": "bold black on white",
+                "Info": "bold black on white",
                 "bw": "black on white",
                 "wb": "white on black",
             }
@@ -43,6 +45,10 @@ class Printer:
             justify="center",
             style=style,
         )
+
+    def sub_title(self, text, color="black"):
+        style = f"bold {color} on white"
+        self.title(text, style=style)
 
     def success(self, text) -> None:
         """Centred H2 Success message"""

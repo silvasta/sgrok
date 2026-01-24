@@ -33,9 +33,15 @@ def models():
     # TODO: rich table, statistics
     printer.title(f"{Groks}")
     for model in Groks:
-        printer.md(f"{model} with model name: **{model.api_name}**", style="blue")
+        printer.md(
+            f"-x {model.value:<6} {model:<14} **{model.api_name}**",
+            style="blue",
+        )
     for model in Geminis:
-        printer.md(f"{model} with model name: **{model.api_name}**", style="green")
+        printer.md(
+            f"-g {model.value:<6} {model:<14} **{model.api_name}**",
+            style="green",
+        )
 
 
 @app.command()

@@ -1,28 +1,32 @@
-from abc import ABC
+from abc import ABC, abstractmethod
 from typing import Any
 
 from .data import DataManager
-# from .models import Models
+from .models import Models
 
 
 class Model(ABC):
-    # data: DataManager
-    # model: Models
-    # client: Any
+    # - - - __init__ - - - #
+    model: Models
+    data: DataManager
+    # - - - load_client - - - #
+    client: Any
+    chat: Any
     # response
 
+    @abstractmethod
     def load_client(self, *args, **kwargs):
-        # NOTE: maybe not (always) neccessary
+        """Complete authentification and create Client object"""
         pass
 
+    @abstractmethod
+    def prepare_chat(self, *args, **kwargs):
+        pass
+
+    @abstractmethod
     def fire(self):
         pass
 
-    # # REMOVE: after fixed image
-    #
-    # def create_image(self):
-    #     response = self.client.image.sample(
-    #         image_format="base64",
-    #         model=Groks.G2_I.api_name(),
-    #          prompt=DataManager.read_prompt(),
-    #     )
+    @abstractmethod
+    def process_response(self):
+        pass

@@ -37,8 +37,8 @@ class Geminis(Models):
     def api_name(self) -> str:
         return {
             self.G3: "gemini-3-pro-preview",
-            self.G3I: "gemini-3-pro-preview",
             self.G3F: "gemini-3-flash-preview",
+            self.G3I: "gemini-3-pro-image-preview",
         }[self]
 
 
@@ -60,8 +60,18 @@ class Groks(Models):
             Groks.G4FR: "grok-4-fast-reasoning",
             Groks.G4FNR: "grok-4-fast-non-reasoning",
             Groks.G4: "grok-4",
-            Groks.G2: "grok-2-vision-latest",
+            Groks.G2: "grok-2-image-1212",
         }[self]
+
+    @property
+    def can_reasoning(self) -> bool:
+        """Model has reasoning abilities"""
+        return self not in {Groks.G41FNR, Groks.G4FNR, Groks.G2}
+
+    @property
+    def can_image(self) -> bool:
+        """Model can create images"""
+        return self in {Groks.G2}
 
     @property
     def token_names(self):
@@ -73,9 +83,9 @@ class Groks(Models):
             "cachedPromptTextTokens",
             "completionTokens",
         ]
-        if self not in {Groks.G41FNR, Groks.G4FNR}:
+        if self.can_reasoning:
             token += ["reasoningTokens"]
-        if self in {Groks.G2}:
+        if self.can_image:
             token += ["imageTokens"]
         return token
 

@@ -14,7 +14,6 @@ from .tree import app as tree_app
 
 
 def main() -> None:
-    # TODO: check where to place
     printer.title("Welcome to sgrok!")
     app()
 
@@ -25,15 +24,15 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 
-app.add_typer(show_app)
 # app.add_typer(loop_app)
 # app.add_typer(fire_app)
+app.add_typer(tree_app)  # TODO: tree as single
+app.add_typer(forest_app)  # TODO: forest multiple commands
 app.add_typer(bases_app)
-app.add_typer(tree_app)
-app.add_typer(forest_app)
+app.add_typer(show_app)
 
-app.command()(loop)
 app.command()(fire)
+app.command()(loop)
 
 
 @app.callback()
@@ -58,20 +57,20 @@ def main_callback(
 
 @app.command()
 @logger_catch
-def hi(
-    ctx: typer.Context,
-    name: str = "base",
-):
+def hi(ctx: typer.Context):
     """Ping CLI and check if data and config is loaded"""
-    printer.md("**CLI works** _hopefully_ with Markdown 1,2, `test`")
+    printer.md("**CLI works** _hopefully_ with **Markdown**\n\n1,2, `test`")
+    printer.md("TODO\n- finish the app!\n- Crush the exam 󰈸", H=2)
     printer.md("""
     ```python
-    data = DataManager()
+    data: DataManager = ctx.obj["data"]
+    config: ConfigManager = data.config
     ```
     """)
     data: DataManager = ctx.obj["data"]
     config: ConfigManager = data.config
-    print(config.project_root)
+    printer.print(config.project_root)
+    printer.print(config.data_home)
 
 
 if __name__ == "__main__":

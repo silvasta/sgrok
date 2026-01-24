@@ -1,159 +1,124 @@
 import json
 import os
 from pathlib import Path
+from typing import Any, Literal
 
-from ..utils.print import printer
 from google.protobuf import json_format
 from loguru import logger
 from xai_sdk import Client
 from xai_sdk.chat import Response, image, system, user
 from xai_sdk.sync.chat import Chat
 
+from ..utils.print import printer
+from .base_model import Model
 from .data import DataManager
 from .models import Groks
-from .base_model import Model
 
 
 class Grok(Model):
+    # - - - __init__ - - - #
     model: Groks
-    client: Client
-    chat: Chat
-    role: str
-    response: Response
     previous_response_id: str | None = None
+    # - - - load_client - - - #
+    timeout: int = 3600
+    client: Client
+    # - - -  load_chat - - - #
+    chat: Chat
+    # - - - Fire - - - #
+    response: Response
 
-    def __init__(self, model: Groks, timeout: int = 3600, role=None):
-        self.model: Groks = model
-        self.load_client(timeout)
-        self.load_chat()
-        # TODO: self.attach_role(role)
-
-    def load_client(self, timeout):
-        # MOVE: load_client to Model
-        self.client = Client(api_key=os.getenv(key="XAI_API_KEY"), timeout=timeout)
-        logger.debug(f"client loaded with api key, timeout set to: {timeout}")
-
-    def load_chat(
+    def __init__(
         self,
+        data: DataManager,
+        model: Groks,
+        reasoning_effort: Literal["high", "low"] | None = None,
+        store_messages: bool = False,  # WARNING: set store_messages to True
     ):
-        self.chat: Chat = self.client.chat.create(
-            model=self.model.api_name,
-            store_messages=True,
-            previous_response_id=self.previous_response_id,
-        )
+        self.data: DataManager = data
+        self.model: Groks = model
+        self.load_client()
+        # chat
+        self.previous_response_id: str = self.data.get_previous_id(model)
+        self.prepare_chat(store_messages, reasoning_effort)
 
-    def attach_role(self, role):
-        role: str = self.data.load_system_role(role)
-        self.chat.append(system(role))
+    def load_client(self):
+        self.client = Client(api_key=os.getenv(key="XAI_API_KEY"), timeout=self.timeout)
+        logger.debug("Client loaded")
 
-    def load_prompt(self):
-        # MOVE:
-        prompt: str = self.data.load_prompt()
-        self.chat.append(user(prompt))
-
-    def add_image_to_prompt(self, image_path: Path):
-        # MOVE:
-        base64_image = DataManager.encode_image(image_path)
-        self.chat.append(
-            user(image(image_url=f"data:image/jpeg;base64,{base64_image}"))
-        )
-
-    def last_check(self):
-        """show prompt, ok or reload until fine or exit"""
-        # MOVE: last check definetly in Model
-        ready = False
-        while not ready:
-            self.load_prompt()
-            print(f"model is: {self.model}")
-            # TODO: show model, role, all on bottom of text
-            printer.title("Last check before deployment")
-            command: str = input("type 'ok' to launch, 'r' to reload: ")
-            if command == "ok":
-                ready = True
-            elif command == "r":
-                continue
+    def prepare_chat(
+        self, store_messages: bool, reasoning_effort: Literal["high", "low"] | None
+    ):
+        param: dict = {
+            "model": self.model.api_name,
+            "store_messages": store_messages,
+        }
+        if self.previous_response_id:
+            param |= {
+                "previous_response_id": self.previous_response_id,
+            }
+        if reasoning_effort:
+            if not self.model.can_reasoning:
+                logger.warning(f"Attempt to asign {reasoning_effort=} to {self.model=}")
             else:
-                printer.print(
-                    "see you when prompt and command chain is ready!", style="yellow"
-                )
-                return
+                param |= {"reasoning_effort": reasoning_effort}
+
+        self.chat: Chat = self.client.chat.create(**param)
 
     def fire(self, fire=False):
-        # NEXT: fire definetly in Model
-        """prepare and execute prompt"""
-        if not fire:
-            self.last_check()
-        self.data.rotate_prompt()  # WARN: consider multiple models using the prompt
-        # TODO: progressbar useless but something like a CLI time counter?
-        printer.print("send API request now!", style="green")
+        """Assemble prompt and release"""
+        self.attach_role()
+        self.attach_prompt()
+        self.attach_image()
+        # - files
+        # Fire
         self.response: Response = self.chat.sample()
+        # finish
         self.process_response()
 
-    def send_image(self, image_paths: list[Path], ready=False):  # HACK:
-        """prepare and execute prompt with image sending"""
-        for image_path in image_paths:
-            # MOVE: to data
-            if not image_path.is_file():
-                logger.error(f"Invalid image path argument! {image_path}")
-                # TODO: raise error?
-                return
-            self.add_image_to_prompt(image_path)
-            printer.print("Image added to chat:", style="blue")
-            printer.print(image_path, style="green")
-        print()
-        # OPTIMIZE: same as fire(), somehow combine and refractor only neccessary
-        if not ready:
-            self.last_check()
-        self.data.rotate_prompt()
-        printer.print("send API request now!", style="green")
-        self.response = self.chat.sample()
-        self.process_response()
-        logger.debug("succesfully sent images!")
+    def attach_role(self):
+        role: str = self.data.system_role
+        self.chat.append(system(role))
+
+    def attach_prompt(self):
+        prompt: str = self.data.prompt
+        self.chat.append(user(prompt))
+
+    def attach_image(self):
+        for i in self.data.input_images:
+            # TEST: load images to grok, jpeg?
+            self.chat.append(
+                user(image(image_url=f"data:image/jpeg;base64,{i}")),
+            )
 
     def process_response(self):
-        content = self.response.content
-        printer.success("Response Content")
-        printer.print(content)
-        # transform protocol buffer to dict
-        usage: str = json_format.MessageToJson(self.response.usage)
         try:
-            # TEST: so far just empty dict... {}
-            # Assuming self.response has serializable attributes
-            full_dict = {
-                k: v
-                for k, v in vars(self.response).items()
-                # TEST: if not k.startswith("_")
-            }
-            print(full_dict)
-            full_response = json.dumps(
-                full_dict, default=str, indent=2
-            )  # 'default=str' handles non-JSON types
-            print(full_response)
-            with open("full-response_dict.json", "w") as f:
-                f.write(full_response)
+            content: str = self.response.content
+            printer.success("Response Content")
+            printer.print(content)
+            # transform protocol buffer to dict
+            usage: str = json_format.MessageToJson(self.response.usage)
+            printer.print(usage)
+            full_response: str = str(self.response)
         except Exception as e:
-            logger.error(f"Failed to serialize response as dict: {e}")
-        # REMOVE: old full_response (after new works!)
-        full_response: str = str(self.response)
-        with open("full-response_str.json", "w") as f:
-            f.write(full_response)
-        # save results
-        print("results written to:", style="cyan")
-        # NEXT:
-        for path, data in zip(
-            [
-                self.DM.get_content_file_path(absolute=False),
-                self.DM.get_local_usage_file_path(self.model),
-                self.DM.get_global_usage_file_path(self.model),
-                self.DM.get_full_response_file_path(),
-            ],
-            [
-                content,
-                usage,
-                usage,
-                full_response,
-            ],
-        ):
-            # NOTE: use polar to process and store? maybe parquet
-            with open(path, "w") as f:
-                f.write(data)
+            logger.error(f"Error for {self.model.api_name}")
+            logger.error(e)
+        # NEXT: grok response to data
+
+    def demo_files():
+        # TASK: Grok file handling
+        client = Client(api_key=os.getenv("XAI_API_KEY"))
+        # Upload a file from disk
+        file: Any = client.files.upload("/path/to/your/document.pdf")
+        print(f"File ID: {file.id}")
+        print(f"Filename: {file.filename}")
+        print(f"Size: {file.size} bytes")
+        print(f"Created at: {file.created_at}")
+
+    # # REMOVE: after fixed image
+    #
+    # def create_image(self):
+    #     response = self.client.image.sample(
+    #         image_format="base64",
+    #         model=Groks.G2_I.api_name(),
+    #          prompt=DataManager.read_prompt(),
+    #     )

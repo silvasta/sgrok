@@ -13,6 +13,7 @@ from ..utils.config import ConfigManager
 from ..utils.pick import pick_role
 from ..utils.print import printer
 from .forest import Forest, Tree
+from .models import Models, Groks, Geminis
 
 
 class DataManager:
@@ -100,12 +101,19 @@ class DataManager:
             raise FileNotFoundError("Not in forest environment, no tree around!")
         else:
             logger.info(f"Loading tree from: {self.config.forest_file}")
-            # HACK: use contextmanager somehow
+            # HACK: use somehow contextmanager
             self.forest: Forest = Forest.load_state(self.config.forest_file)
+            self.local_tree_root: Tree | None = (
+                None  # NOTE: maybe handle top folder tree root better
+                if self.config.forest_dir == Path.cwd()
+                else self.forest.find_local_tree(Path.cwd())
+            )
 
-    def load_prompt(self):
+    def load_prompt(self, input_prompt_path=None):
         """Load from cwd for CLI"""
-        input_prompt_path: Path = Path.cwd() / self.config.default_prompt_name
+        input_prompt_path: Path = (
+            input_prompt_path or Path.cwd() / self.config.default_prompt_name
+        )
         self.prompt: str = input_prompt_path.read_text()
         firstline: str = self.prompt.split("\n")[0]
         self.topic: str = slugify(firstline, delim="-")
@@ -122,18 +130,34 @@ class DataManager:
         if len(images) > 0:
             logger.info(f"Use {len(self.input_images)} out of {len(images)} images")
 
-    def load_input_image(self, image_path: Path):
+    def load_input_image(self, image_path: Path) -> None:
+        """So far, encoding image to base64 string"""
         if image := load_image_and_encode(image_path):
             self.input_images.append(image)
         else:
             logger.debug(f"failed to load for: {image_path}")
 
-    def load_system_role(self, role_path: Path | None = None) -> str:
-        # TODO: system role appending (maybe only for grok)
-        role_path: Path = role_path or pick_role(path=self.config.role_dir)
-        with open(file=role_path) as f:
-            text: str = f.read()
-        return text
+    def load_system_role(self, role_path: Path | None = None) -> None:
+        # NOTE: pick somehow to cli or with arg, no role if not? -> default role or last role
+        self.role_path: Path = role_path or pick_role(path=self.config.role_dir)
+        self.system_role: str = self.role_path.read_text()
+
+    def get_previous_id(self, model: Models) -> str | None:
+        """Return previous ID only for same class of Models"""
+        if self.local_tree_root is None:
+            return None
+
+        previous_model: Models = self.local_tree_root.model
+
+        if previous_model == model:
+            logger.debug(f"Match!{previous_model=} == {model=}")
+            return self.local_tree_root.id
+        else:
+            logger.debug(f"No match!{previous_model=} != {model=}")
+            return None
+
+    def process_files(self):
+        pass
 
     def rotate_prompt(self):
         pass

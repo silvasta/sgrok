@@ -1,11 +1,12 @@
 from contextlib import contextmanager
 from datetime import datetime
-
 from pathlib import Path
+from typing import Literal
+
 from loguru import logger
 from pydantic import BaseModel, Field
 
-from ..core.models import Geminis, Groks, Models
+from ..core.models import Models
 
 
 class Tree(BaseModel):
@@ -16,8 +17,11 @@ class Tree(BaseModel):
     created_at: datetime = Field(default_factory=datetime.now)
     # TODO: status: (pending,processing,done,failed)
 
-    prompt_path: Path
-    answer_path: Path | None  # NOTE: = None?
+    tree_stem: str
+    parent_path: Path
+    full_response_path: Path | None  # backup path with all files
+
+    usage: dict[str, str] = Field(default_factory=dict)
 
     # family tree
     ancestor: str = ""  # id, default "" for top folder (multiple roots possible)
@@ -54,6 +58,43 @@ class Forest(BaseModel):
         logger.info(f"Loaded {len(forest.trees)=} Trees to Forest")
 
         return forest
+
+    def find_local_tree(
+        self, local_path: Path, mode: Literal["father", "youngest"] = "father"
+    ) -> Tree:
+        candidates: list[Tree] = []
+        for tree in self.trees.values():
+            if tree.parent_path == local_path.parent:
+                logger.debug("found tree in cwd:", tree)
+                candidates.append(tree)
+
+        final_tree: Tree
+
+        match len(candidates):
+            case 0:
+                logger.error("No local tree in Forest!")
+                raise FileNotFoundError("No match found of tree_stem with local_path")
+            case 1:
+                final_tree: Tree = candidates[0]
+                logger.debug("found 1 root")
+            case _:
+                logger.info(f"using method: {mode=}")
+
+        logger.debug(f"processing {len(candidates)} trees")
+        match mode:  # 2 or more trees in sub folder
+            case "father":
+                for tree in candidates:
+                    if tree.parent_path == tree.tree_stem:
+                        final_tree: Tree = tree
+                        logger.debug("found root")
+            case "youngest":
+                final_tree: Tree = max(
+                    next(tree.created_at for tree in candidates)
+                )  # TEST: does this work?
+            case _:
+                raise AttributeError(f"No matching {mode=}!")
+
+        return final_tree
 
 
 @contextmanager

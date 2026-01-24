@@ -35,6 +35,15 @@ from ..utils.print import printer
 @logger_catch
 def fire(
     ctx: typer.Context,
+    # - - - Direct Release - - - #
+    fire: Annotated[
+        bool,
+        typer.Option(
+            "--ready-to-fire",
+            "-f",
+            help="Avoid confirmation step before API call",
+        ),
+    ] = False,
     # - - - xAI Grok Models - - - #
     # NOTE: output image only avaliable from: grok-2-image-1212
     xai_models: Annotated[
@@ -81,15 +90,6 @@ def fire(
             help="Pick image(s) from cwd",
         ),
     ] = False,
-    # - - - Image Picker - - - #
-    fire: Annotated[
-        bool,
-        typer.Option(
-            "--ready-to-fire",
-            "-f",
-            help="Avoid confirmation step before API call",
-        ),
-    ] = False,
     # - - - Role Picker - - - #
     role: Annotated[
         bool,
@@ -125,7 +125,8 @@ def fire(
 
         # NEXT: pdf and other files
 
-        launch_models(data, models, images)
+        # NOTE: role missing, general: prepare data here or in central?
+        launch_models(data, models, images, fire)
     else:
         logger.error(f"launching {len(models)=} makes no sense...")
 
