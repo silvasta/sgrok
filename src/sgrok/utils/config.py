@@ -38,9 +38,14 @@ class ConfigManager:
 
     @property
     @PathGuard.dir
+    def input_file_dir(self) -> Path:
+        return self.data_dir / "input-files"
+
+    @property
+    @PathGuard.dir
     def config_home(self) -> Path:
         if self.home == "local":
-            home: Path = self.data_dir / "share"
+            home: Path = self.data_dir / "config"
         elif self.home == "global":
             home: Path = xdg_config_home
         return home
@@ -65,7 +70,7 @@ class ConfigManager:
     @PathGuard.dir
     def state_home(self) -> Path:
         if self.home == "local":
-            home: Path = self.data_dir / "share"
+            home: Path = self.data_dir / "state"
         elif self.home == "global":
             home: Path = xdg_state_home
         return home
@@ -145,7 +150,7 @@ class ConfigManager:
     @property
     @PathGuard.dir
     def full_response_dir(self) -> Path:
-        return self.data_home / "full_respone"
+        return self.state_home / "full_respone"
 
     @PathGuard.unique  # TEST: unique here sensefull?
     def full_response_path(

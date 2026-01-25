@@ -11,6 +11,7 @@ from .forest import app as forest_app
 from .loop import loop
 from .show import app as show_app
 from .tree import tree
+from .file import app as file_app
 
 
 def main() -> None:
@@ -27,6 +28,7 @@ app = typer.Typer(
 # app.add_typer(loop_app)
 # app.add_typer(fire_app)
 # app.add_typer(tree_app)
+app.add_typer(file_app)
 app.add_typer(forest_app)
 app.add_typer(bases_app)
 app.add_typer(show_app)

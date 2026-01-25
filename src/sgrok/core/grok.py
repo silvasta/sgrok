@@ -1,15 +1,64 @@
+from pathlib import Path
 from typing import Any, Literal
 
 from google.protobuf import json_format
 from loguru import logger
 from xai_sdk import Client
-from xai_sdk.chat import Response, image, system, user
+from xai_sdk.chat import Response, file, image, system, user
 from xai_sdk.sync.chat import Chat
+
+from sgrok.utils.path import PathGuard
 
 from ..utils.print import printer
 from .base_model import Model
 from .data import DataManager
 from .models import Groks
+
+
+class xAIFiles:
+    def __init__(self, data: DataManager):
+        self.data: DataManager = data
+        self.client = Client(self.data.config.from_env("XAI_API_KEY"))
+
+    def upload_files(self):
+        # Upload a file from disk
+        # TODO: make consistet with gemini
+        input_file_dir: Path = self.data.config.input_file_dir
+
+        for input_file in input_file_dir.iterdir():
+            if not input_file.is_file():
+                logger.info(f"ignoring: {input_file}")
+                continue
+
+            logger.info(f"Uploading document: {input_file}")
+            file: Any = self.client.files.upload(str(input_file))
+
+            logger.success(f"File ID: {file.id}")
+            logger.success(f"Filename: {file.filename}")
+            logger.info(f"Size: {file.size} bytes")
+            logger.info(f"Created at: {file.created_at}")
+
+            PathGuard.rotate(
+                source=input_file,
+                target=input_file_dir
+                / "uploaded"  # PARAM: rotate path for uploaded file
+                / input_file.name,
+                reset=False,
+            )
+
+    def show_uploaded_files(self):
+        files: Any = self.client.files.list()
+        printer.print(files)
+        try:
+            printer.success(f"Total: {len(files.data)}")
+        except Exception as e:
+            logger.error(f"Not possible to get length: {e}")
+
+    def file_preview(self, file_id: str, length: int = 100):
+        content = self.client.files.content(file_id)
+        # Content is returned as bytes
+        printer.print(f"Content length: {len(content)} bytes")
+        printer.print(f"Content preview: {content[:length]}")
 
 
 class Grok(Model):
@@ -74,8 +123,8 @@ class Grok(Model):
         logger.info("Start assembling prompt")
         self.attach_role()
         self.attach_prompt()
-        self.attach_image()
-        # TODO: attach_files()
+        self.attach_images()
+        self.attach_files()
 
         logger.info("Fire")
         self.response: Response = self.chat.sample()
@@ -91,12 +140,16 @@ class Grok(Model):
         prompt: str = self.data.prompt
         self.chat.append(user(prompt))
 
-    def attach_image(self):
+    def attach_images(self):
         for i in self.data.input_images:
             # TEST: load images to grok, jpeg?
             self.chat.append(
                 user(image(image_url=f"data:image/jpeg;base64,{i}")),
             )
+
+    def attach_files(self):
+        for file_id in self.data.xai_files:
+            self.chat.append(user(file(file_id)))
 
     def process_response(self):
         try:
@@ -108,14 +161,19 @@ class Grok(Model):
         except Exception as e:
             logger.error(f"Error for content: {self.model.api_name}\n{e}")
 
-        # usage
+        usage: dict[str, int] = {}
         try:
-            usage: dict[str, int] = json_format.MessageToDict(self.response.usage)
-            printer.print(usage)
+            usage_response = json_format.MessageToDict(self.response.usage)
+            printer.print(usage_response)
+            for key, value in usage_response:
+                if isinstance(value, int):
+                    usage[key] = value
+                else:
+                    logger.warning(f"Ignoring for usage: ({key=}, {value=})")
         except Exception as e:
             logger.error(f"Error for usage: {self.model.api_name}\n{e}")
-        # usage calculation (still bugs... and not so important to let usage crash)
         try:
+            # usage calculation (still bugs... and not so important to let usage crash)
             self.model.usage_cost(token_usage=usage)  # prints by itself
         except Exception as e:
             logger.error(f"Error for usage calculcation: {self.model.api_name}\n{e}")
@@ -133,17 +191,7 @@ class Grok(Model):
             logger.error(f"Error for tree {self.model.api_name}\n{e}")
             # WARN: write here content, etc directly?
 
-        logger.info(f"End of {self.model}")  # FIX:
-
-    def demo_files(self):
-        # TASK: Grok file handling
-        client = Client(self.data.config.from_env("XAI_API_KEY"))
-        # Upload a file from disk
-        file: Any = client.files.upload("/path/to/your/document.pdf")
-        print(f"File ID: {file.id}")
-        print(f"Filename: {file.filename}")
-        print(f"Size: {file.size} bytes")
-        print(f"Created at: {file.created_at}")
+        logger.info(f"End of {self.model}")
 
     # # REMOVE: after fixed image
     #

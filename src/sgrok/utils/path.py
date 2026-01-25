@@ -194,7 +194,7 @@ class PathGuard:
         logger.debug(f"Moved {source.name} -> {final_target.name}")
 
         if reset:
-            source.touch()
+            source.touch()  # NOTE: change this as not default, but check first all usage
             logger.debug(f"Reset empty file at: {source}")
 
         return final_target

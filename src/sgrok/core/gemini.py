@@ -113,8 +113,8 @@ class Gemini(Model):
         else:
             id: str = self.response.response_id
 
+        usage: dict[str, int] = {}
         try:
-            usage: dict[str, int] = {}
             if self.response.usage_metadata is None:
                 logger.error(f"Fail with usage_metadata! {self.model=}")
             else:

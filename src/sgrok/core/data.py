@@ -25,6 +25,7 @@ class DataManager:
     prompt: str
     input_images: list[Any] = []  # str for base64 but what else?
     answer_paths: list[Path] = []
+    xai_files: list[str] = []  # id of already uploaded files
 
     def __init__(self, config: ConfigManager | None = None):
         self.config: ConfigManager = config or ConfigManager()

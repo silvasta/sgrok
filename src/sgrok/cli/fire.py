@@ -12,26 +12,6 @@ from ..utils.pick import picked_images, picked_models
 from ..utils.print import printer
 
 
-# def main() -> None:
-#     printer.title(f"Welcome to {__name__}!", style="red")
-#     app()
-#
-#
-# app = typer.Typer(
-#     name="fire",
-#     help="Run current setup from local folder",
-#     no_args_is_help=True,
-# )
-#
-#
-# @app.callback()
-# def main_callback(ctx: typer.Context):
-#     printer.title(f"Welcome to {__name__}!", style="red")
-#
-#
-# @app.command()
-
-
 @logger_catch
 def fire(
     ctx: typer.Context,
@@ -45,13 +25,20 @@ def fire(
         ),
     ] = False,
     # - - - xAI Grok Models - - - #
-    # NOTE: output image only avaliable from: grok-2-image-1212
     xai_models: Annotated[
         list[Groks] | None,
         typer.Option(
             "--xai",
             "-x",
             help="Grok model(s)",
+        ),
+    ] = None,
+    # - - - xAI files (must be already uploaded- - - #
+    xai_files: Annotated[  # HACK: pick from list of uploaded files!
+        list[str] | None,
+        typer.Option(
+            "--xfile",
+            help="xAI file ids (must be already uploaded)",
         ),
     ] = None,
     # - - - Google Gemini Models - - - #
@@ -99,6 +86,23 @@ def fire(
             help="Avoid confirmation step before API call",
         ),
     ] = False,
+    # - - - Async - - - #
+    use_async: Annotated[
+        bool,
+        typer.Option(
+            "--use-async",
+            "-a",
+            help="Send all models together with async",
+        ),
+    ] = False,
+    # - - - DRYRUN - - - #
+    DRYRUN: Annotated[
+        bool,
+        typer.Option(
+            "--dry",
+            help="Just simulate pipeline without online requests",
+        ),
+    ] = False,
 ):
     """Load models and data, assemble prompt and fire a battery"""
 
@@ -114,21 +118,30 @@ def fire(
     logger.debug(f"loading {len(models)=}")
     printer.md(f"...{len(models)=} selected for pipeline")
 
-    if len(models) > 0:
-        printer.title("Preparing Images...", style="Title")
-        images: list[Path] = [
-            *(images or []),
-            *(picked_images() if pick_model else []),
-        ]
-        logger.debug(f"appending {len(images)=}")
-        printer.md(f"...{len(images)} selected for pipeline")
-
-        # NEXT: pdf and other files
-
-        launch_models(data, models, images, fire)
-    else:
+    if not (len(models) > 0):
         logger.error(f"launching {len(models)=} makes no sense...")
+        return
 
+    if xai_files is not None:
+        data.xai_files: list[str] = xai_files
+        printer.success(f"Added {len(xai_files)} id's to data")
+        logger.debug(f"Added {xai_files=}")
 
-# if __name__ == "__main__":
-#     main()
+    # TODO: google files
+
+    printer.title("Preparing Images...", style="Title")
+    images: list[Path] = [
+        *(images or []),
+        *(picked_images() if pick_model else []),
+    ]
+    logger.debug(f"appending {len(images)=}")
+    printer.md(f"...{len(images)} selected for pipeline")
+
+    launch_models(
+        data,
+        models,
+        images,
+        fire,
+        use_async,
+        DRYRUN,
+    )
