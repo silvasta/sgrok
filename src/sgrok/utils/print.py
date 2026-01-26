@@ -13,9 +13,10 @@ class Printer:
                 "danger": "bold white on red",
                 "success": "bold white on green",
                 "title": "bold white on cyan",
+                "thunder": "bold white on yellow",
                 # shortcut lables: can change at any moment!
-                # REMOVE: sub-title, after creating and applying concept
                 "Title": "bold cyan on white",
+                # REMOVE: sub-title, after creating and applying concept
                 "sub-title": "bold black on white",
                 "Info": "bold black on white",
                 "bw": "black on white",
@@ -36,6 +37,9 @@ class Printer:
             justify="center",
             style=style,
         )
+
+    def thunder(self, text, style="thunder"):
+        self.title(text, style=style)
 
     def sub_title(self, text, color="black"):
         style = f"bold {color} on white"

@@ -11,6 +11,7 @@ from .forest import app as forest_app
 from .loop import loop
 from .show import app as show_app
 from .tree import tree
+from .thunder import thunder
 from .file import app as file_app
 
 
@@ -34,6 +35,7 @@ app.add_typer(bases_app)
 app.add_typer(show_app)
 
 
+app.command()(thunder)
 app.command()(fire)
 app.command()(tree)
 app.command()(loop)

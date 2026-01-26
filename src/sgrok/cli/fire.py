@@ -5,8 +5,8 @@ from typing import Annotated
 
 import typer
 
-from ..core.executor import launch_models
 from ..core.models import Geminis, Groks, Models
+from ..core.executor import prepare_for_fire
 from ..utils.log import logger_catch
 from ..utils.pick import picked_images, picked_models
 from ..utils.print import printer
@@ -154,7 +154,7 @@ def fire(
 
     data.load_system_role()
 
-    launch_models(
+    prepare_for_fire(
         data,
         models,
         fire,

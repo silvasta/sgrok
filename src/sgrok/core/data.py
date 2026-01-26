@@ -177,9 +177,15 @@ class DataManager:
 
         self.input_image_paths.append(image_path)
 
-    def load_system_role(self, role_path: Path | None = None) -> None:
-        self.role_path: Path = role_path or pick_role(path=self.config.role_dir)
-        self.system_role: str = self.role_path.read_text()
+    def load_system_role(
+        self, role_path: Path | None = None, role_text: str | None = None
+    ) -> None:
+        """Role text overrides paths if provided"""
+        if role_text is None:
+            self.role_path: Path = role_path or pick_role(path=self.config.role_dir)
+            self.system_role: str = self.role_path.read_text()
+        else:
+            self.system_role: str = role_text
 
     def get_previous_id(self, model: Models) -> str | None:
         """Return previous ID only for same class of Models"""
@@ -202,9 +208,12 @@ class DataManager:
         usage: dict[str, int],
         content: str,
         full_response: str,
+        topic: str | None = None,
     ):
+        topic: str = topic or self.topic
+
         stem: str = self.config.tree_stem(
-            topic=self.topic,
+            topic=topic,
             characteristic=model.unique,
         )
 

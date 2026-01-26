@@ -23,6 +23,7 @@ class xAIFiles:
     def upload_files(self):
         # Upload a file from disk
         # TODO: make consistet with gemini
+
         input_file_dir: Path = self.data.config.input_file_dir
 
         for input_file in input_file_dir.iterdir():
@@ -57,6 +58,8 @@ class xAIFiles:
         printer.print(files)
         try:
             printer.success(f"Total: {len(files.data)}")
+            for file in files.data:
+                printer.print(f"'{file.id}':file_dir / '{file.filename}',")
         except Exception as e:
             logger.error(f"Not possible to get length: {e}")
 
@@ -84,6 +87,7 @@ class Grok(Model):
     chat: Chat
     # - - - Fire - - - #
     response: Response
+    topic: str | None = None  # for loops where topic changes during execution
 
     def __init__(
         self,
@@ -92,6 +96,7 @@ class Grok(Model):
         timeout: int = 3600,
         reasoning_effort: Literal["high", "low"] | None = None,
         store_messages: bool = True,  # WARNING: set store_messages to True
+        topic: str | None = None,
     ):
         self.data: DataManager = data
         self.model: Groks = model
@@ -99,6 +104,8 @@ class Grok(Model):
         # chat
         self.previous_response_id: str = self.data.get_previous_id(model)
         self.prepare_chat(store_messages, reasoning_effort)
+        logger.info("Start assembling prompt")
+        self.assemble_prompt()
 
     def load_client(self, timeout):
         self.client = Client(
@@ -131,20 +138,6 @@ class Grok(Model):
         self.chat: Chat = self.client.chat.create(**param)
         logger.debug(f"{param=}")
 
-    def fire(self):
-        """Assemble prompt and release"""
-        logger.info("Start assembling prompt")
-        self.attach_role()
-        self.attach_prompt()
-        self.attach_images()
-        self.attach_files()
-
-        logger.info("Fire")
-        self.response: Response = self.chat.sample()
-
-        logger.info("Got response, start processing...")
-        self.process_response()
-
     def attach_role(self):
         role: str = self.data.system_role
         self.chat.append(system(role))
@@ -162,7 +155,23 @@ class Grok(Model):
 
     def attach_files(self):
         for file_id in self.data.xai_files:
+            # WARN: file_id not confirmed!
             self.chat.append(user(file(file_id)))
+
+    def assemble_prompt(self):
+        self.attach_role()
+        self.attach_prompt()
+        self.attach_images()
+        self.attach_files()
+
+    def fire(self):
+        """Assemble prompt and release"""
+
+        logger.info("Fire")
+        self.response: Response = self.chat.sample()
+
+        logger.info("Got response, start processing...")
+        self.process_response()
 
     def process_response(self):
         try:
@@ -198,6 +207,7 @@ class Grok(Model):
                 usage=usage,
                 content=content,
                 full_response=full_response,
+                topic=self.topic,
             )
 
         except Exception as e:

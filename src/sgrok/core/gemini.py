@@ -24,12 +24,14 @@ class Gemini(Model):
     chat: Chat
     # - - - Fire - - - #
     response: GenerateContentResponse
+    topic: str | None = None  # for loops where topic changes during execution
 
     def __init__(
         self,
         data: DataManager,
         model: Geminis,
         thinking_budget: int | None = -1,  # -1 = dynamic, 0 = off, 1024 = high
+        topic: str | None = None,
     ):
         self.data: DataManager = data
         self.model: Geminis = model
@@ -37,6 +39,8 @@ class Gemini(Model):
         # chat
         self.previous_response_id: str = self.data.get_previous_id(model)
         self.prepare_chat(thinking_budget)
+        logger.info("Start assembling prompt")
+        self.assemble_prompt()
 
     def load_client(self):
         self.client = Client(api_key=self.data.config.from_env(key="GEMINI_API_KEY"))
@@ -60,24 +64,6 @@ class Gemini(Model):
                 f"{self.model.unique} is answering to previous response",
                 "bold black on yellow",
             )
-
-    def fire(self):
-        """Assemble prompt and release"""
-
-        logger.info("Start assembling prompt")
-        self.attach_role()
-        self.attach_prompt()
-        self.attach_images()
-        self.attach_files()
-
-        logger.info("Fire")
-        self.response: GenerateContentResponse = self.client.models.generate_content(
-            model=self.model.api_name,
-            contents=self.contents,
-            config=types.GenerateContentConfig(**self.content_config),
-        )
-        logger.info("Got response, start processing...")
-        self.process_response()
 
     def attach_role(self):
         role: str = self.data.system_role
@@ -104,7 +90,35 @@ class Gemini(Model):
                         data=file.read_bytes(),
                         mime_type="application/pdf",
                     )
-                )  # TEST: gemini single usage file
+                )
+
+    def assemble_prompt(self):
+        self.attach_role()
+        self.attach_prompt()
+        self.attach_images()
+        self.attach_files()
+
+    def thunder(self):
+        logger.info("Fire")
+        self.response: GenerateContentResponse = self.client.models.generate_content(
+            model=self.model.api_name,
+            contents=self.contents,
+            config=types.GenerateContentConfig(**self.content_config),
+        )
+        logger.info("Got response, start processing...")
+        self.process_response()
+
+    def fire(self):
+        """Assemble prompt and release"""
+
+        logger.info("Fire")
+        self.response: GenerateContentResponse = self.client.models.generate_content(
+            model=self.model.api_name,
+            contents=self.contents,
+            config=types.GenerateContentConfig(**self.content_config),
+        )
+        logger.info("Got response, start processing...")
+        self.process_response()
 
     def process_response(self):
         try:
@@ -152,6 +166,7 @@ class Gemini(Model):
                 usage=usage,
                 content=content,
                 full_response=full_response,
+                topic=self.topic,
             )
         except Exception as e:
             logger.error(f"Error for tree {self.model.api_name}\n{e}")

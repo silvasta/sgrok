@@ -10,7 +10,15 @@ from .grok import Grok
 from .models import Geminis, Groks, Models
 
 
-def launch_models(
+def match_family(data, model, *args, **kwargs):
+    """Create instance of execution model from Enum family model"""
+    return {
+        Groks: Grok,
+        Geminis: Gemini,
+    }[type(model)](data, model, *args, **kwargs)
+
+
+def prepare_for_fire(
     data: DataManager,
     raw_models: list[Models],
     fire: bool,
@@ -27,55 +35,6 @@ def launch_models(
         text = "see you when prompt and command chain is ready!"
         printer.print(text, style="yellow")
         return
-
-    logger.info("Ready to fire")
-
-    if use_async:
-        from tqdm.asyncio import tqdm
-
-        logger.info("Start of async pipeline")
-
-        async def thunder(models: list[Model]):
-            if DRYRUN:
-                for model in tqdm(models):
-                    printer.print(model.model.api_name)
-                    await asyncio.sleep(1)
-            else:
-                # Create a list of tasks (they start preparing immediately)
-                tasks = [model.fire for model in models]
-                # Run them all concurrently and show a progress bar
-                await asyncio.gather(*tqdm(tasks))
-
-        asyncio.run(thunder(models))
-
-    else:
-        from tqdm import tqdm
-
-        logger.info("Start of sequential pipeline")
-
-        for model in tqdm(models):
-            if DRYRUN:
-                printer.print(model.model.api_name)
-                time.sleep(1)
-            else:
-                try:
-                    model.fire()
-                except Exception as e:
-                    logger.error(f"Problem with model: {model.model.unique}\n{e}")
-
-    printer.title("Models finished to run, storing data, au revoir!")
-
-    if not DRYRUN:
-        data.process_files()
-    logger.info("All processes finished")
-
-
-def match_family(data, model, *args, **kwargs):
-    """Create instance of execution model from Enum family model"""
-    return {
-        Groks: Grok,
-        Geminis: Gemini,
-    }[type(model)](data, model, *args, **kwargs)
 
 
 def confirm_fire(data: DataManager, models: list[Model]) -> bool:
@@ -102,3 +61,57 @@ def confirm_fire(data: DataManager, models: list[Model]) -> bool:
                 logger.debug(f"typed: {command}")
                 break
     return fire
+
+
+def launch_async(models: list[Model], DRYRUN=False):
+    from tqdm.asyncio import tqdm
+
+    logger.info("Start of async pipeline")
+
+    async def thunder(models: list[Model]):
+        printer.thunder(f"Launching Thunder with {len(models)} models")
+        if DRYRUN:
+            for model in tqdm(models):
+                printer.print(model.model.api_name)
+                await asyncio.sleep(1)
+        else:
+            tasks: list = [model.fire for model in models]
+            await asyncio.gather(*tqdm(tasks))
+
+    asyncio.run(thunder(models))
+
+
+def launch_sequential(models: list[Model], DRYRUN=False):
+    from tqdm import tqdm
+
+    logger.info("Start of sequential pipeline")
+
+    for model in tqdm(models):
+        if DRYRUN:
+            printer.print(model.model.api_name)
+            time.sleep(1)
+        else:
+            try:
+                model.fire()
+            except Exception as e:
+                logger.error(f"Problem with model: {model.model.unique}\n{e}")
+
+
+def launch_models(
+    data: DataManager,
+    models: list[Model],
+    use_async=False,
+    DRYRUN=False,
+):
+    logger.info("Ready to fire")
+
+    if use_async:
+        launch_async(models=models, DRYRUN=DRYRUN)
+    else:
+        launch_sequential(models=models, DRYRUN=DRYRUN)
+
+    printer.title("Models finished to run, storing data, au revoir!")
+
+    if not DRYRUN:
+        data.process_files()
+    logger.info("All processes finished")
