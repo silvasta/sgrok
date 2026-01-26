@@ -1,15 +1,13 @@
 from pathlib import Path
 from typing import Literal
-from typing import Any
 
 from boltons.strutils import slugify
 from loguru import logger
 from rich.table import Table
 
-from sgrok.utils.image import load_image_and_encode
-from sgrok.utils.path import PathGuard
-
 from ..utils.config import ConfigManager
+from ..utils.image import load_b64_and_encode, load_bytes_image
+from ..utils.path import PathGuard
 from ..utils.pick import pick_role
 from ..utils.print import printer
 from .forest import Forest, Tree
@@ -22,10 +20,17 @@ class DataManager:
     chat_topic: str | None = None
     config: ConfigManager  # loaded at init
     forest: Forest  # loaded before model preparation
-    prompt: str
-    input_images: list[Any] = []  # str for base64 but what else?
-    answer_paths: list[Path] = []
-    xai_files: list[str] = []  # id of already uploaded files
+    prompt: str  # readed once for all models
+    topic: str  # calculated from prompt
+
+    answer_paths: list[Path] = []  # storage for final display
+
+    input_image_paths: list[Path] = []  # path to regular image files
+    base64_images: list[str] = []  # base64 strings of images used for Grok
+    bytes_images: list[bytes] = []  # base64 strings of images used for Grok
+
+    input_file_paths: list[Path] = []
+    xai_files: list[str] = []  # file ids of already uploaded files
 
     def __init__(self, config: ConfigManager | None = None):
         self.config: ConfigManager = config or ConfigManager()
@@ -145,24 +150,32 @@ class DataManager:
         firstline: str = self.prompt.split("\n")[0]
         self.topic: str = slugify(firstline, delim="-")
 
-    def load_forest_and_prompt(self):
-        """Load together for CLI"""
-        self.load_forest()
-        self.load_prompt()
-
     def prepare_images(self, images: list[Path]):
         """Assume forest and prompt loaded, extend data with image,..."""
         for image in images:
+            if not image.is_file():
+                logger.warning(f"Invalid image path: {image}")
+                continue
             self.load_input_image(image)
-        if len(images) > 0:
-            logger.info(f"Use {len(self.input_images)} out of {len(images)} images")
+        # if len(images) > 0:
+        #     logger.info(f"Use {len(self.input_images)} out of {len(images)} images")
 
     def load_input_image(self, image_path: Path) -> None:
         """So far, encoding image to base64 string"""
-        if image := load_image_and_encode(image_path):
-            self.input_images.append(image)
+
+        # b64 string images loading for grok
+        if image := load_b64_and_encode(image_path):
+            self.base64_images.append(image)
         else:
-            logger.debug(f"failed to load for: {image_path}")
+            logger.warning(f"Base 64 image loading failed: {image_path}")
+
+        # bytes image loading for gemini
+        if image := load_bytes_image(image_path):
+            self.bytes_images.append(image)
+        else:
+            logger.warning(f"Bytes image loading failed: {image_path}")
+
+        self.input_image_paths.append(image_path)
 
     def load_system_role(self, role_path: Path | None = None) -> None:
         self.role_path: Path = role_path or pick_role(path=self.config.role_dir)

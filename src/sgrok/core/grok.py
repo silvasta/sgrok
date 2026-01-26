@@ -118,7 +118,7 @@ class Grok(Model):
         self.chat: Chat = self.client.chat.create(**param)
         logger.debug(f"{param=}")
 
-    def fire(self, fire=False):
+    def fire(self):
         """Assemble prompt and release"""
         logger.info("Start assembling prompt")
         self.attach_role()
@@ -141,7 +141,7 @@ class Grok(Model):
         self.chat.append(user(prompt))
 
     def attach_images(self):
-        for i in self.data.input_images:
+        for i in self.data.base64_images:
             # TEST: load images to grok, jpeg?
             self.chat.append(
                 user(image(image_url=f"data:image/jpeg;base64,{i}")),

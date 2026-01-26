@@ -11,6 +11,8 @@ from .base_model import Model
 from .data import DataManager
 from .models import Geminis
 
+# TODO: class googleFiles:
+
 
 class Gemini(Model):
     # - - - __init__ - - - #
@@ -65,8 +67,8 @@ class Gemini(Model):
         logger.info("Start assembling prompt")
         self.attach_role()
         self.attach_prompt()
-        self.attach_image()
-        # TODO: attach_files()
+        self.attach_images()
+        self.attach_files()
 
         logger.info("Fire")
         self.response: GenerateContentResponse = self.client.models.generate_content(
@@ -74,14 +76,8 @@ class Gemini(Model):
             contents=self.contents,
             config=types.GenerateContentConfig(**self.content_config),
         )
-
         logger.info("Got response, start processing...")
         self.process_response()
-
-        # NOTE: idea 2, propably for single shot
-        # self.response: GenerateContentResponse = self.chat.send_message(
-        #     self.data.prompt,
-        #     config,)
 
     def attach_role(self):
         role: str = self.data.system_role
@@ -91,11 +87,24 @@ class Gemini(Model):
         prompt: str = self.data.prompt
         self.contents.append(prompt)
 
-    def attach_image(self):
-        # WARNING: this are base64! probably raw image path fine
-        for i in self.data.input_images:
-            # NOTE: use this: image = Image.open("/path/to/organ.png")
-            self.contents.append(i)
+    def attach_images(self):
+        # TEST: load images to gemini, jpeg?
+        for i in self.data.bytes_images:
+            self.contents.append(
+                types.Part.from_bytes(data=i, mime_type="image/jpeg"),  # TEST: jpeg?
+            )
+
+    def attach_files(self):
+        for file in self.data.input_file_paths:
+            if (
+                file.is_file()
+            ):  # TODO: handle this in data, directly after selection of files
+                self.contents.append(
+                    types.Part.from_bytes(
+                        data=file.read_bytes(),
+                        mime_type="application/pdf",
+                    )
+                )  # TEST: gemini single usage file
 
     def process_response(self):
         try:

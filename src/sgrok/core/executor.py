@@ -1,4 +1,3 @@
-from pathlib import Path
 import time
 from loguru import logger
 
@@ -14,15 +13,11 @@ from .models import Geminis, Groks, Models
 def launch_models(
     data: DataManager,
     raw_models: list[Models],
-    raw_images: list[Path],
     fire: bool,
     use_async=False,
     DRYRUN=False,
 ):
     logger.info("Start of excecution")
-    data.prepare_images(raw_images)
-    data.load_system_role()
-    # TODO: prepare files
 
     models: list[Model] = [
         *(match_family(data, G) for G in raw_models),
@@ -32,6 +27,7 @@ def launch_models(
         text = "see you when prompt and command chain is ready!"
         printer.print(text, style="yellow")
         return
+
     logger.info("Ready to fire")
 
     if use_async:
@@ -40,12 +36,12 @@ def launch_models(
         logger.info("Start of async pipeline")
 
         async def thunder(models: list[Model]):
-            # Create a list of tasks (they start preparing immediately)
             if DRYRUN:
                 for model in tqdm(models):
                     printer.print(model.model.api_name)
                     await asyncio.sleep(1)
             else:
+                # Create a list of tasks (they start preparing immediately)
                 tasks = [model.fire for model in models]
                 # Run them all concurrently and show a progress bar
                 await asyncio.gather(*tqdm(tasks))

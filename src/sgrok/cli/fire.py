@@ -33,12 +33,20 @@ def fire(
             help="Grok model(s)",
         ),
     ] = None,
-    # - - - xAI files (must be already uploaded- - - #
+    # - - - xAI files (must be already uploaded) - - - #
     xai_files: Annotated[  # HACK: pick from list of uploaded files!
         list[str] | None,
         typer.Option(
             "--xfile",
             help="xAI file ids (must be already uploaded)",
+        ),
+    ] = None,
+    # - - - File paths - - - #
+    files: Annotated[
+        list[Path] | None,
+        typer.Option(
+            "--file",
+            help="file paths for single use",  # TODO: create uploaded files
         ),
     ] = None,
     # - - - Google Gemini Models - - - #
@@ -107,7 +115,8 @@ def fire(
     """Load models and data, assemble prompt and fire a battery"""
 
     data: DataManager = ctx.obj["data"]
-    data.load_forest_and_prompt()
+    data.load_forest()
+    data.load_prompt()
 
     printer.title("Preparing Models...", style="Title")
     models: list[Models] = [
@@ -122,12 +131,7 @@ def fire(
         logger.error(f"launching {len(models)=} makes no sense...")
         return
 
-    if xai_files is not None:
-        data.xai_files: list[str] = xai_files
-        printer.success(f"Added {len(xai_files)} id's to data")
-        logger.debug(f"Added {xai_files=}")
-
-    # TODO: google files
+    # NOTE: refactor this, only model here, rest hidden in data, like pick_role
 
     printer.title("Preparing Images...", style="Title")
     images: list[Path] = [
@@ -135,12 +139,24 @@ def fire(
         *(picked_images() if pick_model else []),
     ]
     logger.debug(f"appending {len(images)=}")
-    printer.md(f"...{len(images)} selected for pipeline")
+    printer.md(f"...{len(images)} images selected for pipeline")
+    data.prepare_images(images)
+
+    if xai_files is not None:
+        data.xai_files: list[str] = xai_files
+        printer.success(f"Added {len(xai_files)} id's to data")
+        logger.debug(f"Added {xai_files=}")
+
+    if files is not None:
+        data.input_file_paths += files
+
+    # TODO: google files (uploaded)
+
+    data.load_system_role()
 
     launch_models(
         data,
         models,
-        images,
         fire,
         use_async,
         DRYRUN,
