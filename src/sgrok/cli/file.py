@@ -36,6 +36,16 @@ def x_upload(ctx: typer.Context):
 
 @app.command()
 @logger_catch
+def x_preview(ctx: typer.Context, id: str, length: int = 100):
+    """Show content preview of uploaded file by id"""
+    data: DataManager = ctx.obj["data"]
+    printer.title("Start of file preview")
+    files = xAIFiles(data)
+    files.file_preview(id, length)
+
+
+@app.command()
+@logger_catch
 def x_list(ctx: typer.Context):
     """Show upload files on xAI"""
     data: DataManager = ctx.obj["data"]
@@ -46,12 +56,13 @@ def x_list(ctx: typer.Context):
 
 @app.command()
 @logger_catch
-def x_preview(ctx: typer.Context, id: str, length: int = 100):
-    """Show content preview of uploaded file by id"""
+def x_clear(ctx: typer.Context):
+    """Delete all uploaded files"""
     data: DataManager = ctx.obj["data"]
-    printer.title("Start of file preview")
+    printer.title("Start viewing files")
     files = xAIFiles(data)
-    files.file_preview(id, length)
+    # TODO: confirm
+    files.delete_uploaded_files()
 
 
 if __name__ == "__main__":

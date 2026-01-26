@@ -46,6 +46,12 @@ class xAIFiles:
                 reset=False,
             )
 
+    def file_preview(self, file_id: str, length: int = 100):
+        content = self.client.files.content(file_id)
+        # Content is returned as bytes
+        printer.print(f"Content length: {len(content)} bytes")
+        printer.print(f"Content preview: {content[:length]}")
+
     def show_uploaded_files(self):
         files: Any = self.client.files.list()
         printer.print(files)
@@ -54,11 +60,18 @@ class xAIFiles:
         except Exception as e:
             logger.error(f"Not possible to get length: {e}")
 
-    def file_preview(self, file_id: str, length: int = 100):
-        content = self.client.files.content(file_id)
-        # Content is returned as bytes
-        printer.print(f"Content length: {len(content)} bytes")
-        printer.print(f"Content preview: {content[:length]}")
+    def delete_uploaded_files(self):
+        files: Any = self.client.files.list()
+        printer.title("All files will be deleted", style="bold white on red")
+        # TODO: confirm
+        try:
+            for file in files.data:
+                delete_response: Any = self.client.files.delete(file.id)
+                print(f"Deleted: {delete_response.deleted}")
+                print(f"File ID: {delete_response.id}")
+                printer.success(f"Total: {len(files.data)}")
+        except Exception as e:
+            logger.error(f"Not possible to delete files: {e}")
 
 
 class Grok(Model):
