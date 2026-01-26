@@ -1,7 +1,6 @@
 import time
 from loguru import logger
 
-import asyncio
 from ..utils.print import printer
 from .base_model import Model
 from .data import DataManager
@@ -35,6 +34,7 @@ def prepare_for_fire(
         text = "see you when prompt and command chain is ready!"
         printer.print(text, style="yellow")
         return
+    launch_models(data, models, use_async, DRYRUN)
 
 
 def confirm_fire(data: DataManager, models: list[Model]) -> bool:
@@ -65,6 +65,7 @@ def confirm_fire(data: DataManager, models: list[Model]) -> bool:
 
 def launch_async(models: list[Model], DRYRUN=False):
     from tqdm.asyncio import tqdm
+    import asyncio
 
     logger.info("Start of async pipeline")
 
@@ -75,8 +76,11 @@ def launch_async(models: list[Model], DRYRUN=False):
                 printer.print(model.model.api_name)
                 await asyncio.sleep(1)
         else:
-            tasks: list = [model.fire for model in models]
-            await asyncio.gather(*tqdm(tasks))
+            tasks: list = [model.fire() for model in models]
+            results = await tqdm.gather(*tasks, return_exceptions=True)
+            for model, result in zip(models, results):
+                if isinstance(result, Exception):
+                    logger.error(f"Problem with model {model.model.unique}: {result}")
 
     asyncio.run(thunder(models))
 

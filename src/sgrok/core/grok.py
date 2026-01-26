@@ -46,6 +46,7 @@ class xAIFiles:
                 / input_file.name,
                 reset=False,
             )
+        self.show_uploaded_files()
 
     def file_preview(self, file_id: str, length: int = 100):
         content = self.client.files.content(file_id)

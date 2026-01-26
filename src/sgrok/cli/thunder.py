@@ -64,6 +64,61 @@ xai_files: list[dict[str, Path]] = [
     },
 ]
 
+xai_diffusion: list[dict[str, Path]] = [
+    {
+        "file_d4ae9e23-46f6-4c86-9ba3-85ebc1bc03c7": file_dir
+        / "AML_25_diffusion_quiz.pdf",
+    },
+    {
+        "file_f3765407-4abe-4326-8021-fe5dc7c05d32": file_dir
+        / "Diffusion Models -- Lecture Notes.pdf",
+    },
+    {
+        "file_1a932958-2e6a-4a55-9f0e-0eed8522043d": file_dir
+        / "g_1_slides_0_Overview.pdf",
+        "file_8297cb5e-14ba-4702-8f8b-494b6906ec15": file_dir
+        / "g_1_slides_10_Fokker_Planck.pdf",
+        "file_3ac2336f-26c9-4627-9c26-8eedea72843c": file_dir
+        / "g_1_slides_1_Preliminaries.pdf",
+        "file_8cf91de9-b353-44e3-a710-5d0d099c6f76": file_dir
+        / "g_1_slides_2_ScoreMatching.pdf",
+        "file_e304c43f-cd9e-4abd-aaa6-05d626ccad6b": file_dir
+        / "g_1_slides_3_NoiseConditionalScoreMatching.pdf",
+        "file_6f42aba1-daf3-4793-9e85-cc4fdb4feb3c": file_dir
+        / "g_1_slides_4_LangevinSampling.pdf",
+        "file_d2c97f4f-1a5c-4996-901b-9c664f68a333": file_dir / "g_1_slides_5_DDPM.pdf",
+        "file_258f542f-47f0-4847-aacc-8e3fb5a52767": file_dir
+        / "g_1_slides_6_ContinuousForwardProcess.pdf",
+        "file_49b4b904-9cef-4f26-b055-6f2b8a4a916c": file_dir
+        / "g_1_slides_7_ItoCalculus.pdf",
+        "file_bb57f403-cf31-425e-b432-3b44e6028ac8": file_dir
+        / "g_1_slides_8_ForwardSDE_Andersons.pdf",
+        "file_f17b5bdb-d51e-4877-ba14-0235c65d3975": file_dir
+        / "g_1_slides_9_EulerMaruyama.pdf",
+    },
+    {
+        "file_a818e184-dade-479a-aab3-429c03da79cc": file_dir
+        / "g_2_slides_0_Overview.pdf",
+        "file_e600d7c0-082e-4760-8c83-ceebf947b45b": file_dir
+        / "g_2_slides_1_ItoCalculus.pdf",
+        "file_d9aba618-59e7-4c3b-904c-020b6e051b92": file_dir
+        / "g_2_slides_2_LangevinDynamics.pdf",
+        "file_867bdef4-4f1d-4814-80f5-1bbebc351362": file_dir
+        / "g_2_slides_3_EulerMaruyama.pdf",
+        "file_deace38a-38dd-4585-8701-3794c8336168": file_dir
+        / "g_2_slides_4_UnadjustedLangevinSampling.pdf",
+        "file_602c9a3b-45e7-4173-9028-ef1cbe91a160": file_dir
+        / "g_2_slides_5_ScoreMatching.pdf",
+        "file_5f96638e-b535-45f4-88fa-39e3b63dd469": file_dir
+        / "g_2_slides_6_NoiseConditionalScoreMatching.pdf",
+        "file_c5b6fd18-e85f-4cd3-8c10-57c16c89fbe9": file_dir
+        / "g_2_slides_7_AnnealedLangevinSampling.pdf",
+        "file_62cfa0c2-f973-4d3a-b23e-5d39bf6f5dd5": file_dir
+        / "g_2_slides_8_ForwardSDE_Andersons.pdf",
+        "file_01df7b8f-c08d-42a1-b1a3-3187df772141": file_dir / "g_2_slides_9_DDPM.pdf",
+    },
+]
+
 
 @logger_catch
 def thunder(
@@ -84,7 +139,7 @@ def thunder(
             "--dry",
             help="Just simulate pipeline without online requests",
         ),
-    ] = True,
+    ] = False,
 ):
     """Release specific assembled task script"""
     printer.thunder("Executing strategic script!")
@@ -112,26 +167,29 @@ def thunder(
 
     models: list[Model] = []
 
-    for file_group in xai_files:
+    # for file_group in xai_files:
+    for file_group in xai_diffusion:
         for id, path in file_group.items():
             data.xai_files: list[str] = [id]
-            grok = Grok(
-                data,
-                Groks.G41FR,
-                reasoning_effort="high",
-                topic=path.stem,
-            )
-
             data.input_file_paths: list[Path] = [path]
-            gemini = Gemini(
-                data,
-                Geminis.G3F,
-                thinking_budget=624,
-                topic=path.stem,
-            )
+        grok = Grok(
+            data,
+            Groks.G41FR,
+            reasoning_effort="high",
+            topic=path.stem,
+        )
+        print("plus grok")
 
-            models += [grok, gemini]
-            logger.debug(f"Added pair for: {path}")
+        gemini = Gemini(
+            data,
+            Geminis.G3F,
+            thinking_budget=624,
+            topic=path.stem,
+        )
+        print("plus gem")
+
+        models += [grok, gemini]
+        logger.debug(f"Added pair for: {path}")
 
     overview_reader = "You are an expert in machine learning with an eye on the big picture of a topic"
     data.load_system_role(role_text=overview_reader)
@@ -148,7 +206,8 @@ def thunder(
     ]
 
     logger.info(f"{len(models)} in pipeline!")
-    printer.thunder(f"{len(models)} ready for THUNDER!")
+    printer.thunder(f"{len(models)} Models ready for THUNDER!")
+    logger.info(f"{DRYRUN}")
 
     launch_models(
         data,

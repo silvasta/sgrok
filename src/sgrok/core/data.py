@@ -247,6 +247,7 @@ class DataManager:
             ancestor=previous_id,
         )
         logger.info(f"Added new tree {id=}")
+        self.forest.save_state()
         logger.debug(self.forest.trees)
 
     def write_full_response(self, response: str, stem: str) -> Path:
