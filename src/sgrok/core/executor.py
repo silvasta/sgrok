@@ -47,6 +47,8 @@ def confirm_fire(data: DataManager, models: list[Model]) -> bool:
             printer.print(model.model)
         printer.print(data.role_path)
         printer.md(f"Role: {data.system_role}", style="yellow")
+        for file in data.xai_files:
+            printer.print(file)
 
         printer.title("Last check before deployment", style="bold white on red")
 
@@ -74,6 +76,7 @@ def launch_async(models: list[Model], DRYRUN=False):
         if DRYRUN:
             for model in tqdm(models):
                 printer.print(model.model.api_name)
+                logger.debug(model.topic)
                 await asyncio.sleep(1)
         else:
             tasks: list = [model.fire() for model in models]
@@ -81,6 +84,8 @@ def launch_async(models: list[Model], DRYRUN=False):
             for model, result in zip(models, results):
                 if isinstance(result, Exception):
                     logger.error(f"Problem with model {model.model.unique}: {result}")
+                else:
+                    logger.success(f"Model {model.model.unique} successful")
 
     asyncio.run(thunder(models))
 
@@ -93,6 +98,7 @@ def launch_sequential(models: list[Model], DRYRUN=False):
     for model in tqdm(models):
         if DRYRUN:
             printer.print(model.model.api_name)
+            logger.debug(model.topic)
             time.sleep(1)
         else:
             try:

@@ -1,10 +1,11 @@
 import functools
+import shutil
 import tomllib
 from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Union
-import shutil
+
 from loguru import logger
 
 
@@ -121,7 +122,7 @@ class PathGuard:
                         # (user may need fill credentials,e.g. in file)
                         path.parent.mkdir(parents=True, exist_ok=True)
                         path.write_text(default_content)
-                        logger.info(f"Created default file: {path}")
+                        logger.success(f"Created default file: {path}")
                     if raise_error:
                         raise FileNotFoundError(f"Critical file missing: {path}")
                 return path

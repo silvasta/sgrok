@@ -59,10 +59,12 @@ def x_list(ctx: typer.Context):
 def x_clear(ctx: typer.Context):
     """Delete all uploaded files"""
     data: DataManager = ctx.obj["data"]
-    printer.title("Start viewing files")
     files = xAIFiles(data)
-    # TODO: confirm
-    files.delete_uploaded_files()
+    printer.title("All files will be deleted", style="bold white on red")
+    if input("Are you sure? (type 'yes' to confirm): ") == "yes":
+        files.delete_uploaded_files()
+    else:
+        logger.warning("Abandoned delete all files")
 
 
 if __name__ == "__main__":
