@@ -43,12 +43,18 @@ def confirm_fire(data: DataManager, models: list[Model]) -> bool:
         printer.md("Summary of Release", style="bold red on white", H=1)
         printer.md(data.prompt)
 
+        s = "bold white on cyan"
+        printer.print(" Models ", style=s)
         for model in models:
             printer.print(model.model)
+
+        printer.print(" Role ", style=s)
         printer.print(data.role_path)
         printer.md(f"Role: {data.system_role}", style="yellow")
-        for file in data.xai_files:
-            printer.print(file)
+
+        printer.print(" Files ", style=s)
+        for file in data.files:
+            printer.print(file.name)
 
         printer.title("Last check before deployment", style="bold white on red")
 

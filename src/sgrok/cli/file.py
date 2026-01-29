@@ -1,11 +1,10 @@
 import typer
 from loguru import logger
 
+from typing import Annotated
 from ..core.data import DataManager
 from ..utils.log import logger_catch
 from ..utils.print import printer
-
-from ..core.grok import xAIFiles
 
 
 def main() -> None:
@@ -26,43 +25,106 @@ def main_callback(ctx: typer.Context):
 
 @app.command()
 @logger_catch
-def x_upload(ctx: typer.Context):
-    """Upload files to xAI"""
+def load(ctx: typer.Context, fresh: bool = False):
+    """files from camp folder into file registry"""
     data: DataManager = ctx.obj["data"]
-    printer.title("Start uploading files")
-    files = xAIFiles(data)
-    files.upload_files()
+    data.load_files_to_forest(fresh)
 
 
 @app.command()
 @logger_catch
-def x_preview(ctx: typer.Context, id: str, length: int = 100):
-    """Show content preview of uploaded file by id"""
+def show(
+    ctx: typer.Context,
+    cat: list[str] | None = None,
+    topic: list[str] | None = None,
+):
+    # MOVE: maybe to forest itself?
+    """files and status inside file registry"""
     data: DataManager = ctx.obj["data"]
-    printer.title("Start of file preview")
-    files = xAIFiles(data)
-    files.file_preview(id, length)
+
+    select: dict[str, list[str]] = {}
+
+    if cat is not None:
+        select["category"] = cat
+    if topic is not None:
+        select["topic"] = topic
+
+    data.show_forest("files", select)
 
 
 @app.command()
 @logger_catch
-def x_list(ctx: typer.Context):
-    """Show upload files on xAI"""
+def push(
+    ctx: typer.Context,
+    xai: Annotated[
+        bool,
+        typer.Option(
+            "-x",
+            help="Upload files to xAI file registry",
+        ),
+    ] = False,
+    google: Annotated[
+        bool,
+        typer.Option(
+            "-g",
+            help="Upload files to Google file registry",
+        ),
+    ] = False,
+):
+    """files to online registry, needed for prompt!"""
     data: DataManager = ctx.obj["data"]
-    printer.title("Start viewing files")
-    files = xAIFiles(data)
-    files.show_uploaded_files()
+    data.manage_online_forest_files(xai, google, task="push")
 
 
 @app.command()
 @logger_catch
-def x_clear(ctx: typer.Context):
-    """Delete all uploaded files"""
+def online(
+    ctx: typer.Context,
+    xai: Annotated[
+        bool,
+        typer.Option(
+            "-x",
+            help="Upload files to xAI file registry",
+        ),
+    ] = False,
+    google: Annotated[
+        bool,
+        typer.Option(
+            "-g",
+            help="Upload files to Google file registry",
+        ),
+    ] = False,
+):
+    """files overview from online registry"""
     data: DataManager = ctx.obj["data"]
-    files = xAIFiles(data)
-    printer.title("All files will be deleted", style="bold white on red")
+    data.manage_online_forest_files(xai, google, task="show")
+
+
+@app.command()
+@logger_catch
+def clear(
+    ctx: typer.Context,
+    xai: Annotated[
+        bool,
+        typer.Option(
+            "-x",
+            help="Upload files to xAI file registry",
+        ),
+    ] = False,
+    google: Annotated[
+        bool,
+        typer.Option(
+            "-g",
+            help="Upload files to Google file registry",
+        ),
+    ] = False,
+):
+    """files from online registry"""
+    printer.title("All online files will be deleted", style="bold white on red")
+
     if input("Are you sure? (type 'yes' to confirm): ") == "yes":
-        files.delete_uploaded_files()
+        data: DataManager = ctx.obj["data"]
+        data.manage_online_forest_files(xai, google, task="delete")
     else:
         logger.warning("Abandoned delete all files")
 

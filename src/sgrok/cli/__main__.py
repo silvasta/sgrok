@@ -1,4 +1,6 @@
+import opcode
 import typer
+from pathlib import Path
 from loguru import logger
 
 from ..core.data import DataManager
@@ -39,6 +41,13 @@ app.command()(thunder)
 app.command()(fire)
 app.command()(tree)
 app.command()(loop)
+
+
+@app.command("print")
+@logger_catch
+def print_file(ctx: typer.Context, path: Path):
+    """Print prompt, answer or any Markdown file"""
+    printer.md(path.read_text())
 
 
 @app.command()

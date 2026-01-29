@@ -32,7 +32,7 @@ def main_callback(ctx: typer.Context):
 def tree(ctx: typer.Context):
     """Show forest structure as tree"""
     data: DataManager = ctx.obj["data"]
-    data.show_forest(mode="as_tree")
+    data.show_forest(mode="tree")
 
 
 @app.command()
@@ -40,7 +40,7 @@ def tree(ctx: typer.Context):
 def file(ctx: typer.Context):
     """Show forest as print of master tree file"""
     data: DataManager = ctx.obj["data"]
-    data.show_forest(mode="json")
+    data.show_forest(mode="loaded")
 
 
 if __name__ == "__main__":

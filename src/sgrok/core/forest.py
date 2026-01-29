@@ -6,8 +6,6 @@ from typing import Literal
 from loguru import logger
 from pydantic import BaseModel, Field
 
-from ..core.models import Models
-
 
 class Tree(BaseModel):
     """Tree with id and file data for 1 prompt/answer pair
@@ -37,6 +35,22 @@ class Tree(BaseModel):
     ancestor: str = ""  # id, default "" for top folder (multiple roots possible)
 
 
+class File(BaseModel):
+    name: str
+    category: str
+    topic: str
+
+    local_path: Path
+
+    x_id: str | None = None
+    # NOTE: upload date? google delets after 48 hours
+    g_id: str | None = None
+
+    @property
+    def short_description(self):
+        return f"[blue]{self.category}[/]-[green]{self.topic}[/]-[white]{self.local_path.name}[/]"
+
+
 class Forest(BaseModel):
     """Top folder file with data of all trees and subtrees"""
 
@@ -46,12 +60,16 @@ class Forest(BaseModel):
     # the family tree of roots of sprouts from trees in forest
     trees: dict[str, Tree] = Field(default_factory=dict)
 
+    # supporting documents
+    files: list[File] = Field(default_factory=list)
+
     def save_state(self):
         """Save everything to json"""
         self.last_updated: datetime = datetime.now()
         self.tree_file_path.write_text(
             self.model_dump_json(indent=4, by_alias=True),
         )
+        # TODO: inform about (active) files
         logger.info(f"Forest saved with {len(self.trees)} Trees")
 
     @classmethod
@@ -67,6 +85,39 @@ class Forest(BaseModel):
         logger.info(f"Forest loaded with {len(forest.trees)} Trees")
 
         return forest
+
+    def update_files(self, file_dir, from_empty_status=False):
+        """Update base file registry with new files placed in folder, or empty current list first"""
+        if from_empty_status:
+            self.files: list[File] = []
+
+        already_added: set[Path] = set(file.local_path for file in self.files)
+
+        for file_path in file_dir.rglob("*"):
+            if not file_path.is_file():
+                logger.info(f"Ignoring {file_path=}")
+                continue
+
+            local_path: Path = file_path.relative_to(file_dir)
+            if local_path in already_added:
+                # TODO: check if file not changed
+                continue
+
+            splitted = local_path.name.split("-")
+            # NOTE: optimized for structure of rodyn
+            # idea is anyway to use TUI for handle stuff like this comfortable
+            self.files.append(
+                File(
+                    name=local_path.name,
+                    category=local_path.parent.name,
+                    topic="-".join(splitted[1:]) if len(splitted) > 1 else "General",
+                    local_path=local_path,
+                )
+            )
+            logger.info(f"Added new file: {local_path}")
+
+    def push_files(self, xai=False, google=False):
+        pass
 
     def find_tree_by_path(self, sprout_path: Path) -> Tree | None:
         # WARNING: so far only with relative path in local folder (=file.stem)
@@ -104,6 +155,7 @@ class Forest(BaseModel):
 
         match len(candidates):
             case 0:
+                # ERROR: fails if executed in .camp
                 logger.error("No local tree in Forest!")
                 raise FileNotFoundError("No match found of tree_stem with local_path")
             case 1:

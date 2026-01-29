@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Any
 
 from boltons.strutils import slugify
 from loguru import logger
@@ -10,7 +10,7 @@ from ..utils.image import load_b64_and_encode, load_bytes_image
 from ..utils.path import PathGuard
 from ..utils.pick import pick_role
 from ..utils.print import printer
-from .forest import Forest, Tree
+from .forest import Forest, Tree, File
 from .models import Models
 
 
@@ -29,8 +29,7 @@ class DataManager:
     base64_images: list[str] = []  # base64 strings of images used for Grok
     bytes_images: list[bytes] = []  # base64 strings of images used for Grok
 
-    input_file_paths: list[Path] = []
-    xai_files: list[str] = []  # file ids of already uploaded files
+    files: list[File] = []
 
     def __init__(self, config: ConfigManager | None = None):
         self.config: ConfigManager = config or ConfigManager()
@@ -51,11 +50,10 @@ class DataManager:
         base_path: Path = PathGuard.dir(Path.cwd() / base_name)
 
         camp_name: str = camp_name or self.config.camp_name
-        # NOTE: so far not in usage, future use:
-        # - usage? No! now included in tree
-        # - local config and roles? probably yes
-        # -> so still create altough empty
         camp_path: Path = PathGuard.dir(base_path / camp_name)
+        # TODO: camp installation
+        # - create folders for image, but from config, probably move cwd
+        # - local config and roles
 
         prompt: Path = base_path / self.config.default_prompt_name
         prompt.touch()
@@ -71,7 +69,7 @@ class DataManager:
         """Log base- and camp name, so far to regular log file"""
         logger.info(f"{self.config.new_base_tag}: {camp_path}")
 
-    # NOTE: base list, process log file or save different
+    # NOTE: base list: process log file or save better
 
     def show_all_bases(self):
         """load base paths from file, check existance, print result"""
@@ -94,7 +92,11 @@ class DataManager:
                         table.add_row(status, str(base_path))
             printer.print(table)
 
-    def show_forest(self, mode: Literal["as_tree", "json"]):
+    def show_forest(
+        self,
+        mode: Literal["tree", "loaded", "files"],
+        select: dict[str, list[str]] | None = None,
+    ):
         """Save load forest, print as tree or json file"""
         try:
             self.load_forest()
@@ -102,10 +104,46 @@ class DataManager:
             printer.title("There is no forest around...\nnot even a tree")
             logger.error(e)
         match mode:
-            case "as_tree":
+            case "tree":
                 printer.forest(self.forest)
-            case "json":
+            case "loaded":
                 printer.print(self.forest)
+            case "files":
+                if select:  # TODO: implement this in forest! as easy function  to get files by this or that
+                    by_category: list[File] = (
+                        [
+                            file
+                            for file in self.forest.files
+                            if file.category in select["category"]
+                        ]
+                        if "category" in select
+                        else []
+                    )
+                    by_topic: list[File] = (
+                        [
+                            file
+                            for file in self.forest.files
+                            if file.topic in select["topic"]
+                        ]
+                        if "topic" in select
+                        else []
+                    )
+                    if by_category:
+                        printer.title("Category")
+                        for file in by_category:
+                            printer.print(file.short_description)
+                    if by_topic:
+                        printer.title("Topic")
+                        for file in by_topic:
+                            printer.print(file.short_description)
+                    if by_category and by_topic:
+                        selection: list[File] = list(set(by_category) & set(by_topic))
+                        printer.title("Intersection of Selection")
+                        for file in selection:
+                            printer.print(file.short_description)
+                else:
+                    for file in self.forest.files:
+                        printer.print(file.short_description)
 
     def load_forest(self):
         """Load forest to class atribute If inside tree environment"""
@@ -114,9 +152,79 @@ class DataManager:
             raise FileNotFoundError("Not in forest environment, no tree around!")
         else:
             logger.info(f"Loading tree from: {self.config.forest_file}")
-            # HACK: use somehow contextmanager
+            # HACK: use somehow contextmanager and close/save automatically at the end
             self.forest: Forest = Forest.load_state(self.config.forest_file)
+            # ERROR: fails if executed in .camp
             self.local_root_tree: Tree | None = self.forest.find_local_root_tree()
+
+    def load_files_to_forest(self, from_empty_status=False):
+        self.load_forest()
+        self.forest.update_files(self.config.file_dir, from_empty_status)
+        self.forest.save_state()
+
+    def manage_online_forest_files(
+        self, xai=False, google=False, task: Literal["push", "show", "delete"] = "show"
+    ):
+        self.load_forest()
+        if not any([xai, google]):
+            xai = True
+            google = True
+        if xai:
+            self.manage_x_files(task="push")
+        if google:
+            self.upload_g_files()
+
+        self.forest.save_state()
+
+    def upload_g_files(self):
+        # MOVE: but where?
+        print("Not implemented: google file upload")
+
+    def manage_x_files(self, task: Literal["push", "show", "delete"]):
+        # MOVE: but where?
+        from xai_sdk import Client
+
+        self.client = Client(self.config.from_env("XAI_API_KEY"))
+
+        match task:
+            case "push":
+                for local_file in self.forest.files:
+                    # TODO: check for already uploaded
+                    path = str(self.config.file_dir / local_file.local_path)
+                    online_file: Any = self.client.files.upload(path)
+
+                    logger.success(f"File ID: {online_file.id}")
+                    logger.info(f"Filename: {online_file.filename}")
+                    # TODO: extract and store useful info
+                    logger.debug(f"Size: {online_file.size} bytes")
+                    logger.debug(f"Created at: {online_file.created_at}")
+
+                    local_file.x_id: str = online_file.id
+            case "show":
+                files: Any = self.client.files.list()
+                printer.print(files)
+                try:
+                    printer.success(f"Total: {len(files.data)}")
+                    for file in files.data:
+                        printer.print(f"'{file.id}':file_dir / '{file.filename}',")
+                except Exception as e:
+                    logger.error(f"Not possible to get length: {e}")
+            case "delete":
+                files: Any = self.client.files.list()
+                logger.info("Start deleting files")
+                try:
+                    n_deleted = 0
+                    for file in files.data:
+                        delete_response: Any = self.client.files.delete(file.id)
+                        printer.print(f"Deleting File: {file.filename}")
+                        if delete_response.deleted:
+                            logger.info(f"Deleted: {delete_response.id}")
+                            n_deleted += 1
+                        else:
+                            logger.error(f"Problem deleting: {delete_response.id}")
+                    printer.success(f"Deleted {n_deleted} of {len(files.data)}")
+                except Exception as e:
+                    logger.error(f"Not possible to delete files:\n{e}")
 
     def tree(self, sprout_path: Path):
         """Create new sprout, transform local tree into root of new subfolder"""
@@ -149,6 +257,7 @@ class DataManager:
         self.prompt: str = self.input_prompt_path.read_text()
         firstline: str = self.prompt.split("\n")[0]
         self.topic: str = slugify(firstline, delim="-")
+        logger.info(f"Prompt topic is: {self.topic}")
 
     def prepare_images(self, images: list[Path]):
         """Assume forest and prompt loaded, extend data with image,..."""
@@ -177,15 +286,25 @@ class DataManager:
 
         self.input_image_paths.append(image_path)
 
-    def load_system_role(
-        self, role_path: Path | None = None, role_text: str | None = None
-    ) -> None:
-        """Role text overrides paths if provided"""
-        if role_text is None:
-            self.role_path: Path = role_path or pick_role(path=self.config.role_dir)
-            self.system_role: str = self.role_path.read_text()
+    def prepare_files(self, file_names: list[str]):
+        n_input_files: int = len(file_names)
+
+        selected_files: list[File] = [
+            file for file in self.forest.files if file.name in file_names
+        ]  # TODO: check if file is online avaliable, maybe even upload if only local avaliable
+
+        self.files.extend(selected_files)
+        n_selected: int = len(selected_files)
+
+        if n_selected == n_input_files:
+            logger.info(f"Attached all {n_input_files} files from registry to data")
         else:
-            self.system_role: str = role_text
+            logger.warning(f"Attached Only {n_selected} out of {n_input_files} files!")
+
+    def load_system_role(self, role_path: Path | None = None) -> None:
+        """Role text overrides paths if provided"""
+        self.role_path: Path = role_path or pick_role(path=self.config.role_dir)
+        self.system_role: str = self.role_path.read_text()
 
     def get_previous_id(self, model: Models) -> str | None:
         """Return previous ID only for same class of Models"""
@@ -210,7 +329,8 @@ class DataManager:
         full_response: str,
         topic: str | None = None,
     ):
-        topic: str = topic or self.topic
+        if topic is None:
+            topic: str = self.topic
 
         stem: str = self.config.tree_stem(
             topic=topic,

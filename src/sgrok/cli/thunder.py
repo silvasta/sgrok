@@ -13,6 +13,7 @@ from ..core.models import Geminis, Groks, Models
 from ..utils.log import logger_catch
 from ..utils.print import printer
 
+# REMOVE: everything! new concept! probably organized from tui, until then by scripts
 file_dir = Path("home/silvan/Grok/latest/data/input-files/uploaded")
 xai_files: list[dict[str, Path]] = [
     {
@@ -172,24 +173,24 @@ def thunder(
         for id, path in file_group.items():
             data.xai_files: list[str] = [id]
             data.input_file_paths: list[Path] = [path]
-        grok = Grok(
-            data,
-            Groks.G41FR,
-            reasoning_effort="high",
-            topic=path.stem,
-        )
-        print("plus grok")
+            grok = Grok(
+                data,
+                Groks.G41FR,
+                reasoning_effort="high",
+                topic=path.stem,
+            )
+            print("plus grok")
 
-        gemini = Gemini(
-            data,
-            Geminis.G3F,
-            thinking_budget=624,
-            topic=path.stem,
-        )
-        print("plus gem")
+            gemini = Gemini(
+                data,
+                Geminis.G3F,
+                thinking_budget=624,
+                topic=path.stem,
+            )
+            print("plus gem")
 
-        models += [grok, gemini]
-        logger.debug(f"Added pair for: {path}")
+            models += [grok, gemini]
+            logger.debug(f"Added pair for: {path}")
 
     overview_reader = "You are an expert in machine learning with an eye on the big picture of a topic"
     data.load_system_role(role_text=overview_reader)

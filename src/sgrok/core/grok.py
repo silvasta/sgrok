@@ -1,5 +1,4 @@
-from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 from google.protobuf import json_format
 from loguru import logger
@@ -7,90 +6,10 @@ from xai_sdk import Client
 from xai_sdk.chat import Response, file, image, system, user
 from xai_sdk.sync.chat import Chat
 
-from sgrok.utils.path import PathGuard
-
 from ..utils.print import printer
 from .base_model import Model
 from .data import DataManager
 from .models import Groks
-
-
-class xAIFiles:
-    def __init__(self, data: DataManager):
-        self.data: DataManager = data
-        self.client = Client(self.data.config.from_env("XAI_API_KEY"))
-
-    def upload_files(self):
-        # Upload a file from disk
-        # TODO: make consistet with gemini
-
-        input_file_dir: Path = self.data.config.input_file_dir
-
-        for input_file in input_file_dir.iterdir():
-            if not input_file.is_file():
-                logger.info(f"ignoring: {input_file}")
-                continue
-
-            logger.info(f"Uploading document: {input_file}")
-            file: Any = self.client.files.upload(str(input_file))
-
-            logger.success(f"File ID: {file.id}")
-            logger.success(f"Filename: {file.filename}")
-            logger.info(f"Size: {file.size} bytes")
-            logger.info(f"Created at: {file.created_at}")
-
-            PathGuard.rotate(
-                source=input_file,
-                target=input_file_dir
-                / "uploaded"  # PARAM: rotate path for uploaded file
-                / input_file.name,
-                reset=False,
-            )
-            # PARAM: hardcoded print for files
-            category = "Tex"
-            printer.print(
-                f"""
-            LocalFile(
-                    {file.id},
-                    {file.filename},
-                    {category},
-            ),
-            """
-            )
-
-    # TODO: create serialized list of objects with id, name path (category, topic)
-    def show_uploaded_files(self):
-        files: Any = self.client.files.list()
-        printer.print(files)
-        try:
-            printer.success(f"Total: {len(files.data)}")
-            for file in files.data:
-                printer.print(f"'{file.id}':file_dir / '{file.filename}',")
-        except Exception as e:
-            logger.error(f"Not possible to get length: {e}")
-
-    def file_preview(self, file_id: str, length: int = 100):
-        content = self.client.files.content(file_id)
-        # Content is returned as bytes
-        printer.print(f"Content length: {len(content)} bytes")
-        printer.print(f"Content preview: {content[:length]}")
-
-    def delete_uploaded_files(self):
-        files: Any = self.client.files.list()
-        logger.info("Start deleting files")
-        try:
-            n_deleted = 0
-            for file in files.data:
-                delete_response: Any = self.client.files.delete(file.id)
-                printer.print(f"Deleting File: {file.filename}")
-                if delete_response.deleted:
-                    logger.info(f"Deleted: {delete_response.id}")
-                    n_deleted += 1
-                else:
-                    logger.error(f"Problem with  deleting: {delete_response.id}")
-            printer.success(f"Deleted {n_deleted} of {len(files.data)}")
-        except Exception as e:
-            logger.error(f"Not possible to delete files:\n{e}")
 
 
 class Grok(Model):
@@ -110,7 +29,6 @@ class Grok(Model):
         data: DataManager,
         model: Groks,
         timeout: int = 3600,
-        reasoning_effort: Literal["high", "low"] | None = None,
         store_messages: bool = True,  # WARNING: set store_messages to True
         topic: str | None = None,
     ):
@@ -119,7 +37,7 @@ class Grok(Model):
         self.load_client(timeout)
         # chat
         self.previous_response_id: str = self.data.get_previous_id(model)
-        self.prepare_chat(store_messages, reasoning_effort)
+        self.prepare_chat(store_messages)
         # load
         logger.info("Start assembling prompt")
         self.topic: str | None = topic
@@ -131,9 +49,7 @@ class Grok(Model):
         )
         logger.debug("Client loaded")
 
-    def prepare_chat(
-        self, store_messages: bool, reasoning_effort: Literal["high", "low"] | None
-    ):
+    def prepare_chat(self, store_messages: bool):
         param: dict = {
             "model": self.model.api_name,
             "store_messages": store_messages,
@@ -147,11 +63,6 @@ class Grok(Model):
                 f"{self.model.unique} is answering to previous response",
                 "bold black on yellow",
             )
-        if reasoning_effort:
-            if not self.model.can_reasoning:
-                logger.warning(f"Attempt to asign {reasoning_effort=} to {self.model=}")
-            else:
-                param |= {"reasoning_effort": reasoning_effort}
 
         self.chat: Chat = self.client.chat.create(**param)
         logger.debug(f"{param=}")
@@ -172,9 +83,11 @@ class Grok(Model):
             )
 
     def attach_files(self):
-        for file_id in self.data.xai_files:
-            # WARN: file_id not confirmed!
-            self.chat.append(user(file(file_id)))
+        for local_file in self.data.files:
+            if local_file.x_id is None:
+                logger.warning(f"Ignoring {local_file.name}, no valid x_id!")
+            else:
+                self.chat.append(user(local_file.x_id))
 
     def assemble_prompt(self):
         self.attach_role()
@@ -190,8 +103,6 @@ class Grok(Model):
 
         logger.info("Got response, start processing...")
         self.process_response()
-
-        return True  # TEST: is this fine for tqdm.gather?
 
     def process_response(self):
         try:

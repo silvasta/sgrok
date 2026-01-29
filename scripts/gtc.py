@@ -38,7 +38,7 @@ and you have the ability to pack a lot of information into a compact text"""
             data.xai_files.append(file.x_id)
 
     printer.print(f"{data.xai_files=}")
-    models.append(Grok(data, Groks.G4, reasoning_effort="high"))
+    models.append(Grok(data, Groks.G4))
 
     logger.info(f"{len(models)} in pipeline!")
 
