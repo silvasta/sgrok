@@ -117,19 +117,20 @@ class Grok(Model):
         usage: dict[str, int] = {}
         try:
             usage_response = json_format.MessageToDict(self.response.usage)
+            logger.debug(f"{self.model.unique} {usage_response=}")
             printer.print(usage_response)
-            for key, value in usage_response:
+            for key, value in usage_response.items():
                 if isinstance(value, int):
                     usage[key] = value
                 else:
                     logger.warning(f"Ignoring for usage: ({key=}, {value=})")
         except Exception as e:
-            logger.error(f"Error for usage: {self.model.api_name}\n{e}")
+            logger.error(f"Usage {self.model.unique}: {e}")
         try:
             # usage calculation (still bugs... and not so important to let usage crash)
             self.model.usage_cost(token_usage=usage)  # prints by itself
         except Exception as e:
-            logger.error(f"Error for usage calculcation: {self.model.api_name}\n{e}")
+            logger.error(f"Usage calculcation {self.model.unique}: {e}")
 
         try:
             self.data.process_response(

@@ -355,7 +355,7 @@ class DataManager:
         else:
             previous_id: str = self.local_root_tree.id
 
-        logger.debug(self.forest.trees)
+        # logger.debug(self.forest.trees)
         self.forest.trees[id] = Tree(
             id=id,
             model=model.unique,
@@ -368,7 +368,7 @@ class DataManager:
         )
         logger.info(f"Added new tree {id=}")
         self.forest.save_state()
-        logger.debug(self.forest.trees)
+        # logger.debug(self.forest.trees)
 
     def write_full_response(self, response: str, stem: str) -> Path:
         full_response_path: Path = self.config.full_response_path(stem=stem)
