@@ -35,6 +35,7 @@ class Gemini(Model):
     ):
         self.data: DataManager = data
         self.model: Geminis = model
+        self.topic: str | None = topic
         self.load_client()
         # chat
         self.previous_response_id: str = self.data.get_previous_id(model)
@@ -81,16 +82,21 @@ class Gemini(Model):
             )
 
     def attach_files(self):
-        for file in self.data.input_file_paths:
-            if (
-                file.is_file()
-            ):  # TODO: handle this in data, directly after selection of files
-                self.contents.append(
-                    types.Part.from_bytes(
-                        data=file.read_bytes(),
-                        mime_type="application/pdf",
+        for local_file in self.data.files:
+            if local_file.g_id is not None:
+                self.contents.append(local_file.g_id)
+            else:
+                logger.warning(f"Ignoring {local_file.name}, no valid g_id!")
+
+                direct_from_local_path = False
+                # NOTE: how to make a swich?
+                if direct_from_local_path:
+                    self.contents.append(
+                        types.Part.from_bytes(
+                            data=local_file.read_bytes(),
+                            mime_type="application/pdf",
+                        )
                     )
-                )
 
     def assemble_prompt(self):
         self.attach_role()

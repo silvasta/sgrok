@@ -34,13 +34,13 @@ class Grok(Model):
     ):
         self.data: DataManager = data
         self.model: Groks = model
+        self.topic: str | None = topic
         self.load_client(timeout)
         # chat
         self.previous_response_id: str = self.data.get_previous_id(model)
         self.prepare_chat(store_messages)
         # load
         logger.info("Start assembling prompt")
-        self.topic: str | None = topic
         self.assemble_prompt()
 
     def load_client(self, timeout):
@@ -88,6 +88,7 @@ class Grok(Model):
                 logger.warning(f"Ignoring {local_file.name}, no valid x_id!")
             else:
                 self.chat.append(user(local_file.x_id))
+                logger.debug(f"{local_file.topic=}, {local_file.name}")
 
     def assemble_prompt(self):
         self.attach_role()

@@ -157,9 +157,11 @@ class DataManager:
             # ERROR: fails if executed in .camp
             self.local_root_tree: Tree | None = self.forest.find_local_root_tree()
 
-    def load_files_to_forest(self, from_empty_status=False):
+    def load_files_to_forest(self, from_empty_status=False, sort="section"):
         self.load_forest()
-        self.forest.update_files(self.config.file_dir, from_empty_status)
+        logger.info(f"Forest has {len(self.forest.files)} files before")
+        self.forest.update_files(self.config.file_dir, sort, from_empty_status)
+        logger.info(f"Forest has now {len(self.forest.files)} files")
         self.forest.save_state()
 
     def manage_online_forest_files(
@@ -170,28 +172,46 @@ class DataManager:
             xai = True
             google = True
         if xai:
-            self.manage_x_files(task="push")
+            self.manage_x_files(task=task)
         if google:
-            self.upload_g_files()
+            self.manage_g_files(task=task)
 
         self.forest.save_state()
 
-    def upload_g_files(self):
+    def manage_g_files(self, task: Literal["push", "show", "delete"]):
         # MOVE: but where?
-        print("Not implemented: google file upload")
+        from google.genai import Client
+
+        client = Client(api_key=self.config.from_env(key="GEMINI_API_KEY"))
+        match task:
+            case "push":
+                for local_file in self.forest.files:
+                    # TODO: check for already uploaded
+                    path = str(self.config.file_dir / local_file.local_path)
+                    online_file: Any = client.files.upload(file=path)
+
+                    local_file.g_id: str = online_file
+                    logger.success(f"File (ID?): {online_file}")
+            case "show":
+                files: Any = client.files.list()
+                printer.print(files)
+                try:
+                    printer.success(f"Total: {len(files)}")
+                except Exception as e:
+                    logger.error(f"Not possible to get length: {e}")
 
     def manage_x_files(self, task: Literal["push", "show", "delete"]):
         # MOVE: but where?
         from xai_sdk import Client
 
-        self.client = Client(self.config.from_env("XAI_API_KEY"))
+        client = Client(self.config.from_env("XAI_API_KEY"))
 
         match task:
             case "push":
                 for local_file in self.forest.files:
                     # TODO: check for already uploaded
                     path = str(self.config.file_dir / local_file.local_path)
-                    online_file: Any = self.client.files.upload(path)
+                    online_file: Any = client.files.upload(path)
 
                     logger.success(f"File ID: {online_file.id}")
                     logger.info(f"Filename: {online_file.filename}")
@@ -201,7 +221,7 @@ class DataManager:
 
                     local_file.x_id: str = online_file.id
             case "show":
-                files: Any = self.client.files.list()
+                files: Any = client.files.list()
                 printer.print(files)
                 try:
                     printer.success(f"Total: {len(files.data)}")
@@ -210,12 +230,12 @@ class DataManager:
                 except Exception as e:
                     logger.error(f"Not possible to get length: {e}")
             case "delete":
-                files: Any = self.client.files.list()
+                files: Any = client.files.list()
                 logger.info("Start deleting files")
                 try:
                     n_deleted = 0
                     for file in files.data:
-                        delete_response: Any = self.client.files.delete(file.id)
+                        delete_response: Any = client.files.delete(file.id)
                         printer.print(f"Deleting File: {file.filename}")
                         if delete_response.deleted:
                             logger.info(f"Deleted: {delete_response.id}")

@@ -44,7 +44,7 @@ class File(BaseModel):
 
     x_id: str | None = None
     # NOTE: upload date? google delets after 48 hours
-    g_id: str | None = None
+    g_id: dict | None = None
 
     @property
     def short_description(self):
@@ -86,35 +86,73 @@ class Forest(BaseModel):
 
         return forest
 
-    def update_files(self, file_dir, from_empty_status=False):
+    def update_files(self, file_dir, sort_method: str, from_empty_status=False):
         """Update base file registry with new files placed in folder, or empty current list first"""
         if from_empty_status:
             self.files: list[File] = []
 
         already_added: set[Path] = set(file.local_path for file in self.files)
 
-        for file_path in file_dir.rglob("*"):
-            if not file_path.is_file():
-                logger.info(f"Ignoring {file_path=}")
-                continue
+        logger.info("Start adding files")
 
-            local_path: Path = file_path.relative_to(file_dir)
-            if local_path in already_added:
-                # TODO: check if file not changed
-                continue
+        match sort_method:
+            case "folder_cat":  # INFO: rodyn, (gtc?)
+                logger.info("using 'folder_cat'")
+                for file_path in file_dir.rglob("*"):
+                    if not file_path.is_file():
+                        logger.info(f"Ignoring {file_path=}")
+                        continue
 
-            splitted = local_path.name.split("-")
-            # NOTE: optimized for structure of rodyn
-            # idea is anyway to use TUI for handle stuff like this comfortable
-            self.files.append(
-                File(
-                    name=local_path.name,
-                    category=local_path.parent.name,
-                    topic="-".join(splitted[1:]) if len(splitted) > 1 else "General",
-                    local_path=local_path,
-                )
-            )
-            logger.info(f"Added new file: {local_path}")
+                    local_path: Path = file_path.relative_to(file_dir)
+                    if local_path in already_added:
+                        # TODO: check if file not changed
+                        continue
+
+                    # NOTE: optimized for structure of rodyn
+                    # idea is anyway to use TUI for handle stuff like this comfortable
+
+                    splitted = local_path.name.split("-")
+
+                    self.files.append(
+                        File(
+                            name=local_path.name,
+                            category=local_path.parent.name,
+                            topic="-".join(splitted[1:])
+                            if len(splitted) > 1
+                            else "General",
+                            local_path=local_path,
+                        )
+                    )
+                    logger.info(f"Added new file: {local_path}")
+
+            case "section":
+                logger.info("using 'section'")
+                print(file_dir)
+                for file_path in file_dir.iterdir():
+                    local_path: Path = file_path.relative_to(file_dir)
+                    if local_path in already_added:
+                        # TODO: check if file not changed
+                        continue
+
+                    # NOTE: optimized for structure of rodyn
+                    # idea is anyway to use TUI for handle stuff like this comfortable
+
+                    splitted = local_path.name.split("_")
+                    name = "-".join(splitted[1:]).strip(".pdf")
+
+                    category = "General"
+                    if "exercise" in name or "solution" in name:
+                        category = "Exercise"
+
+                    self.files.append(
+                        File(
+                            name=name,
+                            category=category,
+                            topic=splitted[0],
+                            local_path=local_path,
+                        )
+                    )
+                    logger.info(f"Added new file: {local_path}")
 
     def push_files(self, xai=False, google=False):
         pass
