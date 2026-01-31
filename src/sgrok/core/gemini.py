@@ -20,8 +20,6 @@ class Gemini(Model):
     previous_response_id: str | None = None
     # - - - load_client - - - #
     client: Client
-    # - - -  load_chat - - - #
-    chat: Chat
     # - - - Fire - - - #
     response: GenerateContentResponse
     topic: str | None = None  # for loops where topic changes during execution
@@ -83,8 +81,15 @@ class Gemini(Model):
 
     def attach_files(self):
         for local_file in self.data.files:
-            if local_file.g_id is not None:
-                self.contents.append(local_file.g_id)
+            if local_file.g_uri is not None:
+                logger.info(
+                    f"{local_file.topic=}, {local_file.name}, {local_file.x_id}"
+                )
+                file_part = types.Part.from_uri(
+                    file_uri=local_file.g_uri,
+                    mime_type=local_file.g_mime_type,
+                )
+                self.contents.append(file_part)
             else:
                 logger.warning(f"Ignoring {local_file.name}, no valid g_id!")
 

@@ -188,10 +188,14 @@ class DataManager:
                 for local_file in self.forest.files:
                     # TODO: check for already uploaded
                     path = str(self.config.file_dir / local_file.local_path)
+
                     online_file: Any = client.files.upload(file=path)
 
-                    local_file.g_id: str = online_file
-                    logger.success(f"File (ID?): {online_file}")
+                    local_file.g_uri = online_file.uri
+                    local_file.g_mime_type = online_file.mime_type
+
+                    logger.success(f"File uploaded: {online_file.name}")
+
             case "show":
                 files: Any = client.files.list()
                 printer.print(files)
@@ -269,12 +273,15 @@ class DataManager:
             reset=False,
         )  # NOTE: no changes at Tree object itself, only file system location changed
 
-    def load_prompt(self, input_prompt_path=None):
+    def load_prompt(self, input_prompt_path=None, prompt: str | None = None):
         """Load from cwd for CLI"""
-        self.input_prompt_path: Path = (
-            input_prompt_path or Path.cwd() / self.config.default_prompt_name
-        )
-        self.prompt: str = self.input_prompt_path.read_text()
+        if prompt is None:
+            self.input_prompt_path: Path = (
+                input_prompt_path or Path.cwd() / self.config.default_prompt_name
+            )
+            self.prompt: str = self.input_prompt_path.read_text()
+        else:
+            self.prompt = prompt.strip()
         firstline: str = self.prompt.split("\n")[0]
         self.topic: str = slugify(firstline, delim="-")
         logger.info(f"Prompt topic is: {self.topic}")

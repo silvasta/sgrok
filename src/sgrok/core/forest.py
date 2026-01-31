@@ -44,7 +44,8 @@ class File(BaseModel):
 
     x_id: str | None = None
     # NOTE: upload date? google delets after 48 hours
-    g_id: dict | None = None
+    g_uri: str | None = None
+    g_mime_type: str | None = None
 
     @property
     def short_description(self):

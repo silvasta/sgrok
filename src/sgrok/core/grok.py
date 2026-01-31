@@ -87,8 +87,10 @@ class Grok(Model):
             if local_file.x_id is None:
                 logger.warning(f"Ignoring {local_file.name}, no valid x_id!")
             else:
+                logger.info(
+                    f"{local_file.topic=}, {local_file.name}, {local_file.x_id}"
+                )
                 self.chat.append(user(local_file.x_id))
-                logger.debug(f"{local_file.topic=}, {local_file.name}")
 
     def assemble_prompt(self):
         self.attach_role()
