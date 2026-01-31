@@ -3,23 +3,22 @@ from ..utils.print import printer
 from enum import Enum, EnumMeta
 
 
-# NOTE: this is basically a Model param file
+# INFO: this is basically a Model param file for external fixed data
 
 
 class AbstractEnum(ABCMeta, EnumMeta):
-    """This is enough to use ABC in Enum"""  # usage: class MyABCEnum(Enum, metaclass=AbstractEnum):
-
-    pass
+    """This is enough to use ABC in Enum
+    Usage:
+    class MyABCEnum(Enum, metaclass=AbstractEnum):
+    """
 
 
 class Models(Enum, metaclass=AbstractEnum):
-    """Define minimal properties for all models of all companies"""
+    """Define general properties for models of all companies"""
 
     @property
-    # @abstractmethod  # TODO: don't forget update!
-    def topicality(self) -> str:
+    def topicality(self) -> str:  # TODO: don't forget update!
         """Last update of price list, token names or new models"""
-        # raise NotImplementedError(f"Missing state transission validation for: {self}")
         return "21.01.2026"
 
     @property
@@ -47,7 +46,7 @@ class Geminis(Models):
 
     @property
     def category_unique(self) -> str:
-        """Used for pydantic Models -> str -> Models and for CLI"""
+        """Used for pydantic, Models -> str -> Models and for CLI"""
         return "g"
 
     @property
@@ -133,10 +132,12 @@ class Groks(Models):
     def match_token(token_name: str) -> str:
         """Match from response token name to price list token name"""
         assignment: dict[str, str] = {
-            # TODO: total token and other token summary handling
+            # TODO: grok token
+            # - total token and other token summary
+            # - image token
+            # - problem with repeated conversations, check logfiles
             # "totalTokens" =None,
             # "promptTokens"=None,
-            # TODO: image token
             "promptTextTokens": "input",
             "cachedPromptTextTokens": "cached",
             "completionTokens": "output",

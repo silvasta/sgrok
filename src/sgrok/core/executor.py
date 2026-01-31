@@ -2,7 +2,7 @@ import time
 from loguru import logger
 
 from ..utils.print import printer
-from .base_model import Model
+from .model import Model
 from .data import DataManager
 from .gemini import Gemini
 from .grok import Grok

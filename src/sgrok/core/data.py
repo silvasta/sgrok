@@ -20,8 +20,8 @@ class DataManager:
     chat_topic: str | None = None
     config: ConfigManager  # loaded at init
     forest: Forest  # loaded before model preparation
-    prompt: str  # readed once for all models
-    topic: str  # calculated from prompt
+    prompt: str | None = None  # readed once for all models
+    topic: str | None = None  # calculated from prompt
 
     answer_paths: list[Path] = []  # storage for final display
 
@@ -273,18 +273,30 @@ class DataManager:
             reset=False,
         )  # NOTE: no changes at Tree object itself, only file system location changed
 
-    def load_prompt(self, input_prompt_path=None, prompt: str | None = None):
-        """Load from cwd for CLI"""
-        if prompt is None:
-            self.input_prompt_path: Path = (
-                input_prompt_path or Path.cwd() / self.config.default_prompt_name
-            )
-            self.prompt: str = self.input_prompt_path.read_text()
+    def load_prompt(self, prompt_path=None, prompt_text: str | None = None):
+        """Load prompt in storage, Priority: text > path > read from file"""
+        if prompt_text is not None:
+            prompt: str = prompt_text
+            logger.debug("using prompt from prompt_text")
         else:
-            self.prompt = prompt.strip()
-        firstline: str = self.prompt.split("\n")[0]
-        self.topic: str = slugify(firstline, delim="-")
-        logger.info(f"Prompt topic is: {self.topic}")
+            self.input_prompt_path: Path = (
+                Path.cwd() / self.config.default_prompt_name
+                if prompt_path is None
+                else prompt_path
+            )
+            prompt: str = self.input_prompt_path.read_text()
+            logger.debug(f"using prompt from {self.input_prompt_path=}")
+
+        lines: list[str] = prompt.splitlines()
+        try:
+            first_non_empty: str = next(line.strip() for line in lines if line.strip())
+            self.topic: str = slugify(first_non_empty, delim="-")
+            self.prompt: str = prompt
+            logger.info(f"Prompt loaded, topic is: {self.topic}")
+        except StopIteration:
+            self.topic = None
+            self.prompt = None
+            logger.error("Prompt is empty, fix that before model release!")
 
     def prepare_images(self, images: list[Path]):
         """Assume forest and prompt loaded, extend data with image,..."""
@@ -356,8 +368,8 @@ class DataManager:
         full_response: str,
         topic: str | None = None,
     ):
-        if topic is None:
-            topic: str = self.topic
+        # ignores None and "" and 0, usually danderous, here useful
+        topic: str = topic or self.topic or "topic-is-None"
 
         stem: str = self.config.tree_stem(
             topic=topic,
@@ -374,6 +386,7 @@ class DataManager:
         printer.md("Content written to:", H=3, style="write")
         printer.print(answer_path.name)
 
+        # NEXT: save response in Forest in Tree
         save_content = None
         save_content_path = None
 
@@ -382,7 +395,7 @@ class DataManager:
         else:
             previous_id: str = self.local_root_tree.id
 
-        # logger.debug(self.forest.trees)
+        # NOTE: protect failures here?
         self.forest.trees[id] = Tree(
             id=id,
             model=model.unique,
@@ -393,9 +406,9 @@ class DataManager:
             full_response_path=full_response_path,
             ancestor=previous_id,
         )
-        logger.info(f"Added new tree {id=}")
+        logger.info(f"Added tree number {len(self.forest.trees)=} with {id=}")
+        # NOTE: something better than saving the entire tree always?
         self.forest.save_state()
-        # logger.debug(self.forest.trees)
 
     def write_full_response(self, response: str, stem: str) -> Path:
         full_response_path: Path = self.config.full_response_path(stem=stem)

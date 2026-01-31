@@ -1,58 +1,47 @@
-from typing import Literal
-
 from google.protobuf import json_format
 from loguru import logger
 from xai_sdk import Client
-from xai_sdk.chat import Response, file, image, system, user
+from xai_sdk.chat import Response, image, system, user
 from xai_sdk.sync.chat import Chat
 
 from ..utils.print import printer
-from .base_model import Model
+from .model import Model
 from .data import DataManager
 from .models import Groks
 
 
 class Grok(Model):
-    # - - - __init__ - - - #
     model: Groks
-    previous_response_id: str | None = None
-    # - - - load_client - - - #
     client: Client
-    # - - -  load_chat - - - #
     chat: Chat
-    # - - - Fire - - - #
     response: Response
-    topic: str | None = None  # for loops where topic changes during execution
 
     def __init__(
         self,
         data: DataManager,
         model: Groks,
-        timeout: int = 3600,
-        store_messages: bool = True,  # WARNING: set store_messages to True
         topic: str | None = None,
+        timeout: int = 3600,
+        store_messages: bool = True,
     ):
-        self.data: DataManager = data
-        self.model: Groks = model
-        self.topic: str | None = topic
-        self.load_client(timeout)
-        # chat
-        self.previous_response_id: str = self.data.get_previous_id(model)
-        self.prepare_chat(store_messages)
-        # load
-        logger.info("Start assembling prompt")
-        self.assemble_prompt()
+        super().__init__(data, model, topic)
 
-    def load_client(self, timeout):
+        self.timeout: int = timeout
+        self.store_messages: bool = store_messages
+
+        self._boot()
+
+    def load_client(self):
         self.client = Client(
-            api_key=self.data.config.from_env(key="XAI_API_KEY"), timeout=timeout
+            api_key=self.data.config.from_env(key="XAI_API_KEY"),
+            timeout=self.timeout,
         )
         logger.debug("Client loaded")
 
-    def prepare_chat(self, store_messages: bool):
+    def prepare_chat(self):
         param: dict = {
             "model": self.model.api_name,
-            "store_messages": store_messages,
+            "store_messages": self.store_messages,
         }
         if self.previous_response_id:
             param |= {
@@ -72,31 +61,26 @@ class Grok(Model):
         self.chat.append(system(role))
 
     def attach_prompt(self):
+        if self.data.prompt is None:
+            # TODO: raise at load_prompt or send message from here
+            raise FileNotFoundError("Load proper prompt first!")
         prompt: str = self.data.prompt
         self.chat.append(user(prompt))
 
     def attach_images(self):
         for i in self.data.base64_images:
-            # TEST: load images to grok, jpeg?
-            self.chat.append(
-                user(image(image_url=f"data:image/jpeg;base64,{i}")),
-            )
+            # NOTE: jpeg? worked with png but clarify somewhen
+            self.chat.append(user(image(image_url=f"data:image/jpeg;base64,{i}")))
 
     def attach_files(self):
         for local_file in self.data.files:
             if local_file.x_id is None:
                 logger.warning(f"Ignoring {local_file.name}, no valid x_id!")
             else:
-                logger.info(
-                    f"{local_file.topic=}, {local_file.name}, {local_file.x_id}"
+                logger.debug(
+                    f"loaded file: {local_file.topic=}, {local_file.name}, {local_file.x_id}"
                 )
                 self.chat.append(user(local_file.x_id))
-
-    def assemble_prompt(self):
-        self.attach_role()
-        self.attach_prompt()
-        self.attach_images()
-        self.attach_files()
 
     def fire(self):
         """Assemble prompt and release"""
@@ -144,18 +128,7 @@ class Grok(Model):
                 full_response=full_response,
                 topic=self.topic,
             )
-
         except Exception as e:
             logger.error(f"Error for tree {self.model.api_name}\n{e}")
             # WARN: write here content, etc directly?
-
         logger.info(f"End of {self.model}")
-
-    # # REMOVE: after fixed image
-    #
-    # def create_image(self):
-    #     response = self.client.image.sample(
-    #         image_format="base64",
-    #         model=Groks.G2_I.api_name(),
-    #          prompt=DataManager.read_prompt(),
-    #     )

@@ -20,9 +20,14 @@ topics = [
     # "bonus-exercises",
 ]
 
+# NEXT: extract useful
+
 
 def thunder():
-    setup_logging()
+    quiet = False
+    log_level = "DEBUG"
+    setup_logging(log_level_override=log_level, quiet=quiet)
+
     data: DataManager = DataManager()
     data.load_forest()
 
@@ -89,7 +94,7 @@ Anyway, in this first step it is also important to extract all features that are
             printer.thunder(f"Launching {G.model}")
 
             DRYRUN = True
-            DRYRUN = False
+            # DRYRUN = False
 
             printer.print(f"{counter=}")
             counter += 1
