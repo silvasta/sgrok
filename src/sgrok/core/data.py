@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Literal, Any
 
+from .uploader import GoogleUploader, XaiUploader, FileUploader
 from boltons.strutils import slugify
 from loguru import logger
 from rich.table import Table
@@ -108,43 +109,19 @@ class DataManager:
                 printer.forest(self.forest)
             case "loaded":
                 printer.print(self.forest)
+            case "order":
+                printer.title("File Category")
+                printer.print(self.forest.file_categories)
+                printer.title("File Topic")
+                printer.print(self.forest.file_topics)
             case "files":
-                if select:  # TODO: implement this in forest! as easy function  to get files by this or that
-                    by_category: list[File] = (
-                        [
-                            file
-                            for file in self.forest.files
-                            if file.category in select["category"]
-                        ]
-                        if "category" in select
-                        else []
-                    )
-                    by_topic: list[File] = (
-                        [
-                            file
-                            for file in self.forest.files
-                            if file.topic in select["topic"]
-                        ]
-                        if "topic" in select
-                        else []
-                    )
-                    # NEXT: file category
-                    if by_category:
-                        printer.title("Category")
-                        for file in by_category:
-                            printer.print(file.description)
-                    if by_topic:
-                        printer.title("Topic")
-                        for file in by_topic:
-                            printer.print(file.description)
-                    if by_category and by_topic:
-                        selection: list[File] = list(set(by_category) & set(by_topic))
-                        printer.title("Intersection of Selection")
-                        for file in selection:
-                            printer.print(file.description)
-                else:
-                    for file in self.forest.files:
-                        printer.print(file.description)
+                files: list[File] = self.forest.file_selection(
+                    categories=select.get("category") if select else None,
+                    topics=select.get("topic") if select else None,
+                )
+                printer.title(f"File Selection ({len(files)} files)")
+                for file in files:
+                    printer.print(file.description)
 
     def load_forest(self):
         """Load forest to class atribute If inside tree environment"""
@@ -168,90 +145,31 @@ class DataManager:
         self.forest.save_state()
 
     def manage_online_forest_files(
-        self, xai=False, google=False, task: Literal["push", "show", "delete"] = "show"
+        self,
+        xai=False,
+        google=False,
+        task: Literal["push", "show", "delete"] = "show",
     ):
         self.load_forest()
-        if not any([xai, google]):
-            xai = True
-            google = True
+
+        uploaders: list[FileUploader] = []
         if xai:
-            self.manage_x_files(task=task)
+            uploaders.append(XaiUploader())
         if google:
-            self.manage_g_files(task=task)
+            uploaders.append(GoogleUploader())
+
+        for uploader in uploaders:
+            match task:
+                case "push":
+                    for file in self.forest.files:
+                        # NOTE: use this during runtime, e.g. in Fire or Script
+                        uploader.upload_local_file(file, base_path=self.config.file_dir)
+                case "show":
+                    uploader.show_all_files()
+                case "delete":
+                    uploader.delete_all_uploaded_files()
 
         self.forest.save_state()
-
-    def manage_g_files(self, task: Literal["push", "show", "delete"]):
-        # MOVE: but where?
-        from google.genai import Client
-
-        client = Client(api_key=self.config.from_env(key="GEMINI_API_KEY"))
-        match task:
-            case "push":
-                for local_file in self.forest.files:
-                    # TODO: check for already uploaded
-                    path = str(self.config.file_dir / local_file.local_path)
-
-                    online_file: Any = client.files.upload(file=path)
-
-                    local_file.g_uri = online_file.uri
-                    local_file.g_mime_type = online_file.mime_type
-
-                    logger.success(f"File uploaded: {online_file.name}")
-
-            case "show":
-                files: Any = client.files.list()
-                printer.print(files)
-                try:
-                    printer.success(f"Total: {len(files)}")
-                except Exception as e:
-                    logger.error(f"Not possible to get length: {e}")
-
-    def manage_x_files(self, task: Literal["push", "show", "delete"]):
-        # MOVE: but where?
-        from xai_sdk import Client
-
-        client = Client(self.config.from_env("XAI_API_KEY"))
-
-        match task:
-            case "push":
-                for local_file in self.forest.files:
-                    # TODO: check for already uploaded
-                    path = str(self.config.file_dir / local_file.local_path)
-                    online_file: Any = client.files.upload(path)
-
-                    logger.success(f"File ID: {online_file.id}")
-                    logger.info(f"Filename: {online_file.filename}")
-                    # TODO: extract and store useful info
-                    logger.debug(f"Size: {online_file.size} bytes")
-                    logger.debug(f"Created at: {online_file.created_at}")
-
-                    local_file.x_id: str = online_file.id
-            case "show":
-                files: Any = client.files.list()
-                printer.print(files)
-                try:
-                    printer.success(f"Total: {len(files.data)}")
-                    for file in files.data:
-                        printer.print(f"'{file.id}':file_dir / '{file.filename}',")
-                except Exception as e:
-                    logger.error(f"Not possible to get length: {e}")
-            case "delete":
-                files: Any = client.files.list()
-                logger.info("Start deleting files")
-                try:
-                    n_deleted = 0
-                    for file in files.data:
-                        delete_response: Any = client.files.delete(file.id)
-                        printer.print(f"Deleting File: {file.filename}")
-                        if delete_response.deleted:
-                            logger.info(f"Deleted: {delete_response.id}")
-                            n_deleted += 1
-                        else:
-                            logger.error(f"Problem deleting: {delete_response.id}")
-                    printer.success(f"Deleted {n_deleted} of {len(files.data)}")
-                except Exception as e:
-                    logger.error(f"Not possible to delete files:\n{e}")
 
     def tree(self, sprout_path: Path):
         """Create new sprout, transform local tree into root of new subfolder"""

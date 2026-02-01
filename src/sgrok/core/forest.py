@@ -51,6 +51,37 @@ class Forest(BaseModel):
     # supporting documents
     files: list[File] = Field(default_factory=list)
 
+    @property
+    def file_categories(self) -> list[str]:
+        return list(set(file.category for file in self.files))
+
+    @property
+    def file_topics(self) -> list[str]:
+        return list(set(file.topic for file in self.files))
+
+    @property
+    def file_paths(self) -> list[Path]:
+        return list(set(file.local_path for file in self.files))
+
+    def file_selection(
+        self, categories: list[str] | None = None, topics: list[str] | None = None
+    ) -> list[File]:
+        """Select subset of both (or all files) and intersect the selections"""
+
+        if categories is None:
+            categories: list[str] = self.file_categories
+        if topics is None:
+            topics: list[str] = self.file_topics
+
+        selection: list[File] = [
+            file
+            for file in self.files
+            if file.category in categories and file.topic in topics
+        ]
+
+        logger.info(f"Total {selection=}")
+        return selection
+
     def save_state(self):
         """Save everything to json"""
         self.last_updated: datetime = datetime.now()
@@ -172,6 +203,3 @@ def loaded_forest(path: Path):
     finally:
         forest.save_state()
         logger.debug("finally context ended")
-
-
-class FileUploader:

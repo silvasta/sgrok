@@ -14,7 +14,7 @@ from .loop import loop
 from .show import app as show_app
 from .tree import tree
 from .thunder import thunder
-from .file import app as file_app
+from .files import app as files_app
 
 
 def main() -> None:
@@ -31,7 +31,7 @@ app = typer.Typer(
 # app.add_typer(loop_app)
 # app.add_typer(fire_app)
 # app.add_typer(tree_app)
-app.add_typer(file_app)
+app.add_typer(files_app)
 app.add_typer(forest_app)
 app.add_typer(bases_app)
 app.add_typer(show_app)

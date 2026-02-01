@@ -1,7 +1,6 @@
 # NEXT:
 # - Data improvement
 #   - forest handling
-# - Models
 # - Forest
 #   - save response as json
 #     - transform from-to file

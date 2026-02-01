@@ -12,8 +12,8 @@ def main() -> None:
 
 
 app = typer.Typer(
-    name="file",
-    help="File management",
+    name="files",
+    help="Local supporting file management",
     no_args_is_help=True,
 )
 
@@ -26,9 +26,17 @@ def main_callback(ctx: typer.Context):
 @app.command()
 @logger_catch
 def load(ctx: typer.Context, fresh: bool = False, sort="section"):
-    """files from camp folder into file registry"""
+    """Load files from camp folder into file registry"""
     data: DataManager = ctx.obj["data"]
     data.load_files_to_forest(fresh, sort)
+
+
+@app.command()
+@logger_catch
+def order(ctx: typer.Context):
+    """Show files and status inside file registry"""
+    data: DataManager = ctx.obj["data"]
+    data.show_forest("order")
 
 
 @app.command()
@@ -38,10 +46,8 @@ def show(
     cat: list[str] | None = None,
     topic: list[str] | None = None,
 ):
-    # MOVE: maybe to forest itself?
-    """files and status inside file registry"""
+    """Show files and status inside file registry"""
     data: DataManager = ctx.obj["data"]
-
     select: dict[str, list[str]] = {}
 
     if cat is not None:
@@ -71,7 +77,7 @@ def push(
         ),
     ] = False,
 ):
-    """files to online registry, needed for prompt!"""
+    """Push files to online registry, needed for prompt!"""
     data: DataManager = ctx.obj["data"]
     data.manage_online_forest_files(xai, google, task="push")
 
@@ -119,7 +125,7 @@ def clear(
         ),
     ] = False,
 ):
-    """files from online registry"""
+    """Delete files from online registry"""
     printer.title("All online files will be deleted", style="bold white on red")
 
     if input("Are you sure? (type 'yes' to confirm): ") == "yes":
