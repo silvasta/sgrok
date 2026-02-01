@@ -128,22 +128,23 @@ class DataManager:
                         if "topic" in select
                         else []
                     )
+                    # NEXT: file category
                     if by_category:
                         printer.title("Category")
                         for file in by_category:
-                            printer.print(file.short_description)
+                            printer.print(file.description)
                     if by_topic:
                         printer.title("Topic")
                         for file in by_topic:
-                            printer.print(file.short_description)
+                            printer.print(file.description)
                     if by_category and by_topic:
                         selection: list[File] = list(set(by_category) & set(by_topic))
                         printer.title("Intersection of Selection")
                         for file in selection:
-                            printer.print(file.short_description)
+                            printer.print(file.description)
                 else:
                     for file in self.forest.files:
-                        printer.print(file.short_description)
+                        printer.print(file.description)
 
     def load_forest(self):
         """Load forest to class atribute If inside tree environment"""
@@ -154,8 +155,10 @@ class DataManager:
             logger.info(f"Loading tree from: {self.config.forest_file}")
             # HACK: use somehow contextmanager and close/save automatically at the end
             self.forest: Forest = Forest.load_state(self.config.forest_file)
-            # ERROR: fails if executed in .camp
-            self.local_root_tree: Tree | None = self.forest.find_local_root_tree()
+            if self.config.in_camp:
+                self.local_root_tree = None
+            else:
+                self.local_root_tree: Tree | None = self.forest.find_local_root_tree()
 
     def load_files_to_forest(self, from_empty_status=False, sort="section"):
         self.load_forest()
@@ -271,7 +274,7 @@ class DataManager:
             sprout_path,
             sprout_root / sprout_path.name,
             reset=False,
-        )  # NOTE: no changes at Tree object itself, only file system location changed
+        )  # NOTE: no changes at Tree or Forest object itself, only file system location changed
 
     def load_prompt(self, prompt_path=None, prompt_text: str | None = None):
         """Load prompt in storage, Priority: text > path > read from file"""
@@ -388,7 +391,6 @@ class DataManager:
 
         # NEXT: save response in Forest in Tree
         save_content = None
-        save_content_path = None
 
         if self.local_root_tree is None:  # root folder
             previous_id: str = ""
@@ -400,11 +402,10 @@ class DataManager:
             id=id,
             model=model.unique,
             tree_stem=stem,
-            content=save_content,
-            content_path=save_content_path,
+            ancestor=previous_id,
             usage=usage,
             full_response_path=full_response_path,
-            ancestor=previous_id,
+            content=save_content,
         )
         logger.info(f"Added tree number {len(self.forest.trees)=} with {id=}")
         # NOTE: something better than saving the entire tree always?

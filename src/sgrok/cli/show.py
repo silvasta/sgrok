@@ -48,7 +48,7 @@ def models():
 @logger_catch
 def usage(path: Path = Path.cwd(), all: bool = False):
     """Calculate usage of single conversatioon, {local|global} folder"""
-    # TODO: show
+    # TODO: CLI: show usage
     printer.fail("not avaliable")
 
 

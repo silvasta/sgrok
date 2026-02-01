@@ -7,7 +7,7 @@ from typing import Annotated
 import typer
 
 from ..core.grok import Grok
-from ..core.base_model import Model
+from ..core.model import Model
 from ..core.gemini import Gemini
 from ..core.models import Geminis, Groks, Models
 from ..utils.log import logger_catch

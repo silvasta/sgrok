@@ -94,16 +94,21 @@ class ConfigManager:
         return self.camp_dir / "files" if self.forest_dir else None
 
     @property
-    def forest_file_name(self) -> str:
-        return ".forest.json"
+    def in_camp(self):
+        return recursive_root(Path.cwd(), self.camp_name) is not None
 
     @property
     def forest_dir(self) -> Path | None:
+        """in_base"""
         # NOTE: base_dir? unify names somewhen
         try:
             return find_project_root(self.forest_file_name)
         except FileNotFoundError:
             return None
+
+    @property
+    def forest_file_name(self) -> str:
+        return ".forest.json"
 
     @property
     def forest_file(self) -> Path | None:

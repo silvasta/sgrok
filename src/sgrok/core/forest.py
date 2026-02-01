@@ -12,43 +12,31 @@ class Tree(BaseModel):
     evolves to nested folder root when selected to sprout"""
 
     id: str  # from response, most important value
-    model: str  # NOTE: check Enum -> pydantic -> Enum
+    model: str  # model.unique
     created_at: datetime = Field(default_factory=datetime.now)
-
-    # NOTE: status: (pending,processing,done,failed) ?
-
-    # - - - From Prompt - - - #
-    tree_stem: str
-
-    # - - - From Response - - - #
-    # token usage
+    tree_stem: str  # name, created from topic
+    ancestor: str = ""  # "" for top folder (multiple roots possible)
+    full_response_path: Path | None  # backup path with all files
     usage: dict[str, int] = Field(default_factory=dict)
-    # backup path with all files
-    full_response_path: Path | None  # absolute path that should not change
 
-    # - so far OPTIONAL
     content: str | None = None  # for big loops without file system tree or forest
-    # HACK:  content: Path | str ? probably never used both simultaniously
-    content_path: Path | None = None  # for local work when file system matters most
-
-    # - - - Family Tree, from file system or Forest - - - #
-    ancestor: str = ""  # id, default "" for top folder (multiple roots possible)
 
 
 class File(BaseModel):
+    """Local file for upload and usage in prompt"""
+
     name: str
     category: str
     topic: str
-
-    local_path: Path
-
+    local_path: Path  # relative from local filedir (.camp/files)
+    # from xAI upload, needed for prompt attach
     x_id: str | None = None
-    # NOTE: upload date? google delets after 48 hours
+    # from Goole upload, needed for prompt attach
     g_uri: str | None = None
     g_mime_type: str | None = None
 
     @property
-    def short_description(self):
+    def description(self):
         return f"[blue]{self.category}[/]-[green]{self.topic}[/]-[white]{self.local_path.name}[/]"
 
 
@@ -60,7 +48,6 @@ class Forest(BaseModel):
     last_updated: datetime | None = None
     # the family tree of roots of sprouts from trees in forest
     trees: dict[str, Tree] = Field(default_factory=dict)
-
     # supporting documents
     files: list[File] = Field(default_factory=list)
 
@@ -70,7 +57,6 @@ class Forest(BaseModel):
         self.tree_file_path.write_text(
             self.model_dump_json(indent=4, by_alias=True),
         )
-        # TODO: inform about (active) files
         logger.info(f"Forest saved with {len(self.trees)} Trees")
 
     @classmethod
@@ -95,68 +81,38 @@ class Forest(BaseModel):
         already_added: set[Path] = set(file.local_path for file in self.files)
 
         logger.info("Start adding files")
+        logger.info(f"{sort_method=}")
 
-        match sort_method:
-            case "folder_cat":  # INFO: rodyn, (gtc?)
-                logger.info("using 'folder_cat'")
-                for file_path in file_dir.rglob("*"):
-                    if not file_path.is_file():
-                        logger.info(f"Ignoring {file_path=}")
-                        continue
+        for path in file_dir.rglob("*"):
+            local_path: Path = path.relative_to(file_dir)
 
-                    local_path: Path = file_path.relative_to(file_dir)
-                    if local_path in already_added:
-                        # TODO: check if file not changed
-                        continue
+            if local_path in already_added or not local_path.is_file():
+                logger.debug(f"Ignoring {local_path=}")
+                continue
 
-                    # NOTE: optimized for structure of rodyn
-                    # idea is anyway to use TUI for handle stuff like this comfortable
-
-                    splitted = local_path.name.split("-")
-
-                    self.files.append(
-                        File(
-                            name=local_path.name,
-                            category=local_path.parent.name,
-                            topic="-".join(splitted[1:])
-                            if len(splitted) > 1
-                            else "General",
-                            local_path=local_path,
-                        )
+            match sort_method:
+                case "folder_cat":  # INFO: rodyn, gtc
+                    splitted: list[str] = local_path.name.split("-")
+                    name: str = local_path.name
+                    topic: str = "-".join(splitted[1:])
+                    category: str = (
+                        local_path.parent.name if len(splitted) > 1 else "General"
                     )
-                    logger.info(f"Added new file: {local_path}")
-
-            case "section":
-                logger.info("using 'section'")
-                print(file_dir)
-                for file_path in file_dir.iterdir():
-                    local_path: Path = file_path.relative_to(file_dir)
-                    if local_path in already_added:
-                        # TODO: check if file not changed
-                        continue
-
-                    # NOTE: optimized for structure of rodyn
-                    # idea is anyway to use TUI for handle stuff like this comfortable
-
-                    splitted = local_path.name.split("_")
-                    name = "-".join(splitted[1:]).strip(".pdf")
-
+                case "section":  # INFO: mpc
+                    splitted: list[str] = local_path.name.split("_")
+                    name: str = "-".join(splitted[1:]).strip(".pdf")
+                    topic: str = splitted[0]
                     category = "General"
                     if "exercise" in name or "solution" in name:
                         category = "Exercise"
+                case _:
+                    logger.error(f"Unknown {sort_method=}: files ignored")
+                    break
 
-                    self.files.append(
-                        File(
-                            name=name,
-                            category=category,
-                            topic=splitted[0],
-                            local_path=local_path,
-                        )
-                    )
-                    logger.info(f"Added new file: {local_path}")
-
-    def push_files(self, xai=False, google=False):
-        pass
+            self.files.append(
+                File(name=name, category=category, topic=topic, local_path=local_path)
+            )
+            logger.info(f"Added new file: {local_path}")
 
     def find_tree_by_path(self, sprout_path: Path) -> Tree | None:
         # WARNING: so far only with relative path in local folder (=file.stem)
@@ -190,11 +146,8 @@ class Forest(BaseModel):
                 logger.debug("found tree in cwd:", tree)
                 candidates.append(tree)
 
-        final_tree: Tree
-
         match len(candidates):
             case 0:
-                # ERROR: fails if executed in .camp
                 logger.error("No local tree in Forest!")
                 raise FileNotFoundError("No match found of tree_stem with local_path")
             case 1:
@@ -202,29 +155,11 @@ class Forest(BaseModel):
                 final_tree: Tree = candidates[0]
                 return final_tree
             case _:
+                # NOTE: later on multiple selections should be possible,
+                # - f.e. last tree in flat/folder structure
                 logger.info(f"using method: {mode=}")
                 logger.debug(f"processing {len(candidates)} trees")
-                raise FileNotFoundError(
-                    "To much matches found of tree_stem with local_path"
-                )
-
-        # NOTE: later on multiple selections should be possible,
-        # - f.e. last tree in flat/folder structure
-
-        # match mode:  # 2 or more trees in sub folder
-        #     case "father":
-        #         for tree in candidates:
-        #             if tree.parent_path == tree.tree_stem:
-        #                 final_tree: Tree = tree
-        #                 logger.debug("found root")
-        #     case "youngest":
-        #         final_tree: Tree = max(
-        #             next(tree.created_at for tree in candidates)
-        #         )
-        #     case _:
-        #         raise AttributeError(f"No matching {mode=}!")
-        #
-        # return final_tree
+                raise FileNotFoundError("More than 1 match,tree_stem with local_path")
 
 
 @contextmanager
@@ -237,3 +172,6 @@ def loaded_forest(path: Path):
     finally:
         forest.save_state()
         logger.debug("finally context ended")
+
+
+class FileUploader:
