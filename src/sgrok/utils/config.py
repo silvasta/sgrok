@@ -12,7 +12,7 @@ from .path import (
     PathGuard,
     find_project_root,
     pyproject_log_section,
-    recursive_root,
+    recursive_parent,
 )
 
 xdg_data_home = Path(os.getenv("XDG_DATA_HOME", os.path.expanduser("~/.local/share")))
@@ -94,8 +94,8 @@ class ConfigManager:
         return self.camp_dir / "files" if self.forest_dir else None
 
     @property
-    def in_camp(self):
-        return recursive_root(Path.cwd(), self.camp_name) is not None
+    def in_camp(self) -> bool:
+        return recursive_parent(Path.cwd(), self.camp_name) is not None
 
     @property
     def forest_dir(self) -> Path | None:

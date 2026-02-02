@@ -1,4 +1,5 @@
 from google.protobuf import json_format
+from .uploader import XaiUploader
 from loguru import logger
 from xai_sdk import Client
 from xai_sdk.chat import Response, image, system, user
@@ -73,6 +74,11 @@ class Grok(Model):
             self.chat.append(user(image(image_url=f"data:image/jpeg;base64,{i}")))
 
     def attach_files(self):
+        x = XaiUploader()
+        if x.compare_with_list(self.data.files):
+            logger.success("Files confirmed online")
+        else:
+            raise FileNotFoundError("Check uploads, at least 1 file not online!")
         for local_file in self.data.files:
             if local_file.x_id is None:
                 logger.warning(f"Ignoring {local_file.name}, no valid x_id!")

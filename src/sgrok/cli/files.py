@@ -5,6 +5,7 @@ from typing import Annotated
 from ..core.data import DataManager
 from ..utils.log import logger_catch
 from ..utils.print import printer
+from ..core.uploader import XaiUploader
 
 
 def main() -> None:
@@ -25,7 +26,7 @@ def main_callback(ctx: typer.Context):
 
 @app.command()
 @logger_catch
-def load(ctx: typer.Context, fresh: bool = False, sort="section"):
+def load(ctx: typer.Context, fresh: bool = False, sort="folder_topic"):
     """Load files from camp folder into file registry"""
     data: DataManager = ctx.obj["data"]
     data.load_files_to_forest(fresh, sort)
@@ -104,6 +105,17 @@ def online(
     """files overview from online registry"""
     data: DataManager = ctx.obj["data"]
     data.manage_online_forest_files(xai, google, task="show")
+
+
+@app.command()
+@logger_catch
+def xf(ctx: typer.Context, delete: bool = False):
+    data: DataManager = ctx.obj["data"]
+    data.load_forest()
+    x = XaiUploader()
+    if delete:
+        x.delete_not_in_list(data.forest.files)
+    x.compare_with_list(data.forest.files)
 
 
 @app.command()

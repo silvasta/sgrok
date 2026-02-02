@@ -129,13 +129,23 @@ class Forest(BaseModel):
                     category: str = (
                         local_path.parent.name if len(splitted) > 1 else "General"
                     )
+                case "folder_topic":  # INFO: rodyn, gtc
+                    name: str = local_path.name
+                    topic: str = local_path.parent.name
+                    category: str = (
+                        "Exercise"
+                        if ("exercise" in name or "solution" in name)
+                        else "General"
+                    )
                 case "section":  # INFO: mpc
                     splitted: list[str] = local_path.name.split("_")
                     name: str = "-".join(splitted[1:]).strip(".pdf")
                     topic: str = splitted[0]
-                    category = "General"
-                    if "exercise" in name or "solution" in name:
-                        category = "Exercise"
+                    category: str = (
+                        "Exercise"
+                        if ("exercise" in name or "solution" in name)
+                        else "General"
+                    )
                 case _:
                     logger.error(f"Unknown {sort_method=}: files ignored")
                     break

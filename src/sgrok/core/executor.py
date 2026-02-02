@@ -116,8 +116,8 @@ def launch_sequential(models: list[Model], DRYRUN=False):
 def launch_models(
     data: DataManager,
     models: list[Model],
-    use_async=False,
     DRYRUN=False,
+    use_async=False,
 ):
     logger.info("Ready to fire")
 

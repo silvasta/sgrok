@@ -19,6 +19,18 @@ def recursive_root(path: Path, indicator: str) -> Path | None:
         return recursive_root(path.parent, indicator)
 
 
+def recursive_parent(path: Path, indicator: str) -> Path | None:
+    """Find root by indicator iterating parent paths upwards"""
+    if path.parent.name == indicator:
+        logger.debug(f"{indicator} ok")
+        return path
+    elif path == path.parent:
+        logger.debug(f"{indicator} no")
+        return None
+    else:
+        return recursive_parent(path.parent, indicator)
+
+
 def find_project_root(indicator: Path | str = "pyproject.toml") -> Path:
     """Call recursive function, return Success, Error for fail"""
 
@@ -190,8 +202,9 @@ class PathGuard:
         final_target: Path = PathGuard.unique(target)
 
         shutil.move(str(source), str(final_target))
-        logger.info(f"Moved {source} -> {final_target}")
+        logger.debug(f"Moved {source} -> {final_target}")
         # TODO: show only like relative path, or make a switch
+        # Something like: local_path: Path = path.relative_to(file_dir)
         logger.debug(f"Moved {source.name} -> {final_target.name}")
 
         if reset:

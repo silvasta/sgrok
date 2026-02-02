@@ -24,6 +24,7 @@ class DataManager:
     prompt: str | None = None  # readed once for all models
     topic: str | None = None  # calculated from prompt
 
+    input_prompt_path: Path | None = None
     answer_paths: list[Path] = []  # storage for final display
 
     input_image_paths: list[Path] = []  # path to regular image files
@@ -133,8 +134,10 @@ class DataManager:
             # HACK: use somehow contextmanager and close/save automatically at the end
             self.forest: Forest = Forest.load_state(self.config.forest_file)
             if self.config.in_camp:
+                logger.debug("in_camp -> no root tree")
                 self.local_root_tree = None
             else:
+                logger.debug("start finding root tree")
                 self.local_root_tree: Tree | None = self.forest.find_local_root_tree()
 
     def load_files_to_forest(self, from_empty_status=False, sort="section"):
@@ -268,7 +271,9 @@ class DataManager:
 
     def get_previous_id(self, model: Models) -> str | None:
         """Return previous ID only for same class of Models"""
+        logger.debug("start get_previous_id")
         if self.local_root_tree is None:
+            logger.debug("no local_root_tree -> no previous_id")
             return None
 
         previous_model: str = self.local_root_tree.model
@@ -339,17 +344,43 @@ class DataManager:
         answer_path.write_text(content)
         return answer_path
 
-    def rotate_prompt(self):
+    def rotate_prompt(self, new_prompt_path):
+        """Handle prompts in setup with 1 prompt and 1+ answer"""
+        if self.input_prompt_path:
+            PathGuard.rotate(
+                source=self.input_prompt_path,
+                target=new_prompt_path,
+                reset=True,
+            )
+        else:
+            logger.error("Nothing to rotate!")
+
+    def write_prompt(self, new_prompt_path: Path):
+        """Handle prompts in setup with multiple prompts"""
+        if self.prompt:
+            new_prompt_path.write_text(self.prompt)
+            logger.debug("prompt written to new file")
+        else:
+            logger.error("Nothing to write as Prompt!")
+
+    def handle_prompt(self):
         new_prompt_path: Path = self.config.prompt_file_path(topic=self.topic)
-        PathGuard.rotate(
-            source=self.input_prompt_path, target=new_prompt_path, reset=True
-        )
+        if self.input_prompt_path is None:
+            logger.debug("no input_prompt_path -> write_prompt")
+            self.write_prompt(new_prompt_path)
+        else:
+            logger.debug("input_prompt_path -> rotate_prompt")
+            self.rotate_prompt(new_prompt_path)
 
     def process_files(self):
+        """This is for setup with 1 prompt and 1+ answer"""
+
         logger.info("Writing forest")
         self.forest.save_state()
-        self.rotate_prompt()
-        logger.debug("New prompt created")
+
+        self.handle_prompt()
+        logger.info("Prompt placed at new location")
+
         printer.title("Answer Paths", style="warning")
         for path in self.answer_paths:
             printer.print(Path(path.name), style="warning")
