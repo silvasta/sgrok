@@ -12,19 +12,19 @@ from sgrok.utils.print import printer
 
 
 topics: list[str] = [
-    # "past-exams",
+    "past-exams",
     # "week-1-introduction-and-administrative-information",
     # "week-3-representations-rao-cramer-bound",
-    "week-4-gaussian-processes-and-ensembles",
-    "week-5-svms-and-ensembles",
-    "week-6-neural-networks-attention-and-transformers",
-    "week-7-computer-vision-slides",
-    "week-8-graph-neural-networks-and-information-theory",
-    "week-9-anomaly-detection",
-    "week-10-rl-and-active-learning",
-    "week-11-counterfactual-invariance-and-reproducing-kernel-hilbert-spaces",
-    "week-12-variational-autoencoders-and-non-parametric-bayesian-methods",
-    "weeks-13-and-14-pac-learning",
+    # "week-4-gaussian-processes-and-ensembles",
+    # "week-5-svms-and-ensembles",
+    # "week-6-neural-networks-attention-and-transformers",
+    # "week-7-computer-vision-slides",
+    # "week-8-graph-neural-networks-and-information-theory",
+    # "week-9-anomaly-detection",
+    # "week-10-rl-and-active-learning",
+    # "week-11-counterfactual-invariance-and-reproducing-kernel-hilbert-spaces",
+    # "week-12-variational-autoencoders-and-non-parametric-bayesian-methods",
+    # "weeks-13-and-14-pac-learning",
 ]
 
 
@@ -48,7 +48,7 @@ def thunder():
     for topic in topics:
         # Prompt
         printer.title("Prompt", style="bold white on blue")
-        criteria = False
+        criteria = True
         if criteria:
             data.load_prompt()
         else:
@@ -60,7 +60,7 @@ def thunder():
         data.files: list[File] = data.forest.file_selection(
             topics=[
                 topic,
-                "General",
+                # "General",
             ]
         )
         for file in data.files:
