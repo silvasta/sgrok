@@ -76,6 +76,7 @@ class Forest(BaseModel):
         selection: list[File] = [
             file
             for file in self.files
+            # TODO: and | or for selection params
             if file.category in categories and file.topic in topics
         ]
 
