@@ -167,7 +167,6 @@ class Forest(BaseModel):
     def find_local_root_tree(
         self,
         local_path: Path | None = None,
-        mode: Literal["father", "youngest"] = "father",
     ) -> Tree | None:
         """Find root Tree of the current location in subfolders,
         top folder has no root Tree -> None"""
@@ -180,12 +179,13 @@ class Forest(BaseModel):
             return None
 
         candidates: list[Tree] = []
+        # FIX: better method, dublicates exist...
         lookup_stem: str = str(local_path).split("/")[-1]
         logger.debug(f"{lookup_stem=}")
 
         for tree in self.trees.values():
             if tree.tree_stem == lookup_stem:
-                logger.debug("found tree in cwd:", tree)
+                logger.debug("found tree in cwd:", tree.tree_stem)
                 candidates.append(tree)
 
         match len(candidates):
@@ -199,9 +199,10 @@ class Forest(BaseModel):
             case _:
                 # NOTE: later on multiple selections should be possible,
                 # - f.e. last tree in flat/folder structure
-                logger.info(f"using method: {mode=}")
-                logger.debug(f"processing {len(candidates)} trees")
-                raise FileNotFoundError("More than 1 match,tree_stem with local_path")
+                logger.info(f"Processing {len(candidates)} trees")
+                logger.debug(f"processing {candidates=} trees")
+                # INFO: just return the newest
+                return max(candidates, key=lambda tree: tree.created_at)
 
 
 @contextmanager
