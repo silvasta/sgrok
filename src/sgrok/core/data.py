@@ -143,7 +143,12 @@ class DataManager:
     def load_files_to_forest(self, from_empty_status=False, sort="section"):
         self.load_forest()
         logger.info(f"Forest has {len(self.forest.files)} files before")
-        self.forest.update_files(self.config.file_dir, sort, from_empty_status)
+
+        self.forest.update_files(
+            self.config.file_dir,
+            sort,
+            from_empty_status,
+        )
         logger.info(f"Forest has now {len(self.forest.files)} files")
         self.forest.save_state()
 
@@ -254,10 +259,13 @@ class DataManager:
 
         selected_files: list[File] = [
             file for file in self.forest.files if file.name in file_names
-        ]  # TODO: check if file is online avaliable, maybe even upload if only local avaliable
+        ]
+        # TODO: print this somewhere (as function, not here)
+        # for file in self.forest.files:
+        #     printer.print(file)
 
-        self.files.extend(selected_files)
         n_selected: int = len(selected_files)
+        self.files.extend(selected_files)
 
         if n_selected == n_input_files:
             logger.info(f"Attached all {n_input_files} files from registry to data")

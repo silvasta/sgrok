@@ -2,7 +2,7 @@ from google.protobuf import json_format
 from .uploader import XaiUploader
 from loguru import logger
 from xai_sdk import Client
-from xai_sdk.chat import Response, image, system, user
+from xai_sdk.chat import Response, image, system, user, file
 from xai_sdk.sync.chat import Chat
 
 from ..utils.print import printer
@@ -75,18 +75,19 @@ class Grok(Model):
 
     def attach_files(self):
         x = XaiUploader()
-        if x.compare_with_list(self.data.files):
-            logger.success("Files confirmed online")
-        else:
-            raise FileNotFoundError("Check uploads, at least 1 file not online!")
+        if len(self.data.files) > 0:
+            if x.compare_with_list(self.data.files):
+                logger.success("Files confirmed online")
+            else:
+                raise FileNotFoundError("Check uploads, at least 1 file not online!")
         for local_file in self.data.files:
             if local_file.x_id is None:
                 logger.warning(f"Ignoring {local_file.name}, no valid x_id!")
             else:
+                self.chat.append(user(file(local_file.x_id)))
                 logger.debug(
                     f"loaded file: {local_file.topic=}, {local_file.name}, {local_file.x_id}"
                 )
-                self.chat.append(user(local_file.x_id))
 
     def fire(self):
         """Assemble prompt and release"""

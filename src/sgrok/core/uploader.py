@@ -102,7 +102,7 @@ class XaiUploader(FileUploader):
         # printer.title("Online Files not in Local files", style="red")
         # printer.print(not_in_list)
 
-        printer.title("Final statistic")
+        printer.title("Final statistic - Online in Local")
         printer.print(f"{len(local_files)=}")
         printer.print(f"{len(in_list)=}")
         printer.print(f"{len(not_in_list)=}")
@@ -124,7 +124,7 @@ class XaiUploader(FileUploader):
         # printer.title("Local Files not in Onlne files", style="red")
         # printer.print(not_in_list)
 
-        printer.title("Final statistic")
+        printer.title("Final statistic - Local in Online")
         printer.print(f"{len(local_files)=}")
         printer.print(f"{len(in_list)=}")
         printer.print(f"{len(not_in_list)=}")

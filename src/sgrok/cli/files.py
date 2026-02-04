@@ -110,6 +110,7 @@ def online(
 @app.command()
 @logger_catch
 def xf(ctx: typer.Context, delete: bool = False):
+    """Compare local file status with status on xAI"""
     data: DataManager = ctx.obj["data"]
     data.load_forest()
     x = XaiUploader()
