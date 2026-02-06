@@ -1,15 +1,16 @@
-from loguru import logger
 from pathlib import Path
-from sgrok.utils.log import setup_logging
-from sgrok.core.model import Model
+
+from loguru import logger
+
 from sgrok.core.data import DataManager
 from sgrok.core.executor import launch_models
-from sgrok.core.grok import Grok
-from sgrok.core.gemini import Gemini
-from sgrok.core.models import Groks, Geminis
-from sgrok.utils.print import printer
-
 from sgrok.core.forest import File
+from sgrok.core.gemini import Gemini
+from sgrok.core.grok import Grok
+from sgrok.core.model import Model
+from sgrok.core.models import Geminis, Groks
+from sgrok.utils.log import setup_logging
+from sgrok.utils.print import printer
 
 topics = [
     # "bonus-exercises",
@@ -19,7 +20,7 @@ topics = [
     # "nonlinear-mpc",
     # "parameter-estimation-learning-based-mpc",
     # "safety-filters",
-    "iterative-learning-based-and-approximate-mpc",
+    # "iterative-learning-based-and-approximate-mpc",
 ]
 
 
@@ -44,8 +45,6 @@ def thunder():
     and you have the ability to structure this knowledge in compact form"""
     data.system_role: str = role
     logger.info(f"{role=}")
-
-    models: list[Model] = []
 
     # Files
     printer.title("Files", style="bold white on blue")

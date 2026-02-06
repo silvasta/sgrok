@@ -49,7 +49,7 @@ class Forest(BaseModel):
     # the family tree of roots of sprouts from trees in forest
     trees: dict[str, Tree] = Field(default_factory=dict)
     # supporting documents
-    files: list[File] = Field(default_factory=list)
+    files: list[File] = Field(default_factory=list)  # TODO: local_id management
 
     @property
     def file_categories(self) -> list[str]:
@@ -68,9 +68,9 @@ class Forest(BaseModel):
     ) -> list[File]:
         """Select subset of both (or all files) and intersect the selections"""
 
-        if categories is None:
+        if not categories:  # catch None and [], fail if categories = 0
             categories: list[str] = self.file_categories
-        if topics is None:
+        if not topics:
             topics: list[str] = self.file_topics
 
         selection: list[File] = [
@@ -80,7 +80,7 @@ class Forest(BaseModel):
             if file.category in categories and file.topic in topics
         ]
 
-        logger.info(f"Total {selection=}")
+        logger.info(f"Total {len(selection)=}")
         return selection
 
     def save_state(self):
@@ -110,26 +110,33 @@ class Forest(BaseModel):
         if from_empty_status:
             self.files: list[File] = []
 
+        # WARN: remove unused files, check here if all files still avaliable
         already_added: set[Path] = set(file.local_path for file in self.files)
+        print(already_added)
 
         logger.info("Start adding files")
         logger.info(f"{sort_method=}")
 
         for path in file_dir.rglob("*"):
-            local_path: Path = path.relative_to(file_dir)
+            if not path.is_file():
+                logger.debug(f"No file at: {path=}")
+                continue
 
-            if local_path in already_added or not local_path.is_file():
-                logger.debug(f"Ignoring {local_path=}")
+            local_path: Path = path.relative_to(file_dir)
+            if local_path in already_added:
+                logger.debug(f"Path already_added: {local_path=}")
                 continue
 
             match sort_method:
-                case "folder_cat":  # INFO: rodyn, gtc
-                    splitted: list[str] = local_path.name.split("-")
+                case "folder_cat":  # INFO: RODYN
                     name: str = local_path.name
-                    topic: str = "-".join(splitted[1:])
                     category: str = (
-                        local_path.parent.name if len(splitted) > 1 else "General"
+                        local_path.parent.name
+                        if local_path.parent != Path(".")
+                        else "General"
                     )
+                    splitted: list[str] = local_path.name.strip(".pdf").split("-")
+                    topic: str = splitted[1] if category == "Lecture" else "General"
                 case "folder_topic":  # INFO: rodyn, gtc
                     name: str = local_path.name
                     topic: str = local_path.parent.name

@@ -67,6 +67,7 @@ class XaiUploader(FileUploader):
     def upload_local_file(self, file: File, base_path: Path):
         # TODO: check this in base class
         if file.x_id is not None:
+            # WARN: check if online file valid
             logger.info(f"{file.name=} already uploaded")
             return
         path = str(base_path / file.local_path)
