@@ -43,6 +43,7 @@ class Model(ABC):
         self.attach_role()
         self.attach_prompt()
         self.attach_images()
+        # TODO: write the file somewhere
         self.attach_files()
 
     @abstractmethod

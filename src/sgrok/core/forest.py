@@ -18,7 +18,8 @@ class Tree(BaseModel):
     ancestor: str = ""  # "" for top folder (multiple roots possible)
     full_response_path: Path | None  # backup path with all files
     usage: dict[str, int] = Field(default_factory=dict)
-
+    # TASK: files! (and images)
+    # TASK: save dialog
     content: str | None = None  # for big loops without file system tree or forest
 
 
@@ -49,7 +50,8 @@ class Forest(BaseModel):
     # the family tree of roots of sprouts from trees in forest
     trees: dict[str, Tree] = Field(default_factory=dict)
     # supporting documents
-    files: list[File] = Field(default_factory=list)  # TODO: local_id management
+    # TASK: file status, outdated etc, store history
+    files: list[File] = Field(default_factory=list)
 
     @property
     def file_categories(self) -> list[str]:
@@ -128,16 +130,20 @@ class Forest(BaseModel):
                 continue
 
             match sort_method:
-                case "folder_cat":  # INFO: RODYN
+                case "folder_cat":  # INFO: RODYN, gtc
                     name: str = local_path.name
                     category: str = (
                         local_path.parent.name
                         if local_path.parent != Path(".")
                         else "General"
                     )
-                    splitted: list[str] = local_path.name.strip(".pdf").split("-")
-                    topic: str = splitted[1] if category == "Lecture" else "General"
-                case "folder_topic":  # INFO: rodyn, gtc
+                    splitted: list[str] = (  # stem?
+                        local_path.name.strip(".pdf").strip(".tex").split("-")
+                    )
+                    # topic: str = splitted[1]   if category == "Lecture" else "General" # INFO: rodyn
+                    concat_from: int = 0 if category == "Tex" else 1  # INFO: gtc
+                    topic: str = "-".join(splitted[concat_from:])
+                case "folder_topic":  # INFO: rodyn
                     name: str = local_path.name
                     topic: str = local_path.parent.name
                     category: str = (

@@ -66,7 +66,7 @@ class Gemini(Model):
                 logger.warning(f"Ignoring {local_file.name}, no valid g_id!")
             else:
                 logger.debug(
-                    f"loaded file: {local_file.topic=}, {local_file.name}, {local_file.x_id}"
+                    f"loaded file: {local_file.topic=}, {local_file.name}, {local_file.g_uri}"
                 )
                 self.contents.append(
                     types.Part.from_uri(

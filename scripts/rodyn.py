@@ -31,8 +31,6 @@ def thunder():
     data.system_role: str = role
     logger.info(f"{role=}")
 
-    models: list[Model] = []
-
     topics: list[str] = [
         # "dynamics",
         "General",
@@ -64,14 +62,17 @@ def thunder():
 
         # Files
         printer.title("Files", style="bold white on blue")
-        data.files: list[File] = data.forest.file_selection(
-            topics=[topic],
-            categories=categories,
-        )
-        # data.files += data.forest.file_selection(
-        #     # topics=topics,
+        # data.files: list[File] = data.forest.file_selection(
+        #     # topics=[topic],
         #     categories=categories,
         # )
+        tex_files: list[File] = data.forest.file_selection(
+            # topics=topics,
+            categories=categories,
+        )
+        for file in tex_files:
+            if file.name in ["sst-custom.cls", "rodyn.tex"]:
+                data.files.append(file)
         for file in data.files:
             printer.print(file.description)
 
@@ -90,7 +91,7 @@ def thunder():
 
         # Fire
         DRYRUN = True
-        DRYRUN = False
+        # DRYRUN = False
         printer.thunder(f"Launching {data.topic}")
         launch_models(data, models, DRYRUN)
 

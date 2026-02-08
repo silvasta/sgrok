@@ -304,7 +304,9 @@ class DataManager:
     ):
         # ignores None and "" and 0, usually danderous, here useful
         topic: str = topic or self.topic or "topic-is-None"
-
+        # TASK: new conversation setup
+        # - conversation with entire dialog
+        # - files! used and with which status
         stem: str = self.config.tree_stem(
             topic=topic,
             characteristic=model.unique,

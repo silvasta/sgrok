@@ -33,16 +33,21 @@ class GoogleUploader(FileUploader):
         logger.info("Google Client loaded")
 
     def upload_local_file(self, file: File, base_path: Path):
-        # TODO: check this in base class
         if file.g_uri is not None:
             logger.info(f"{file.name=} already uploaded")
-            return
+            # return
         path = str(base_path / file.local_path)
-        online_file: Any = self.client.files.upload(file=path)
 
+        mime_type = None
+        if path.endswith((".tex", ".latex")):
+            mime_type = "text/plain"
+        # Pass the mime_type to the upload method
+        online_file: Any = self.client.files.upload(
+            file=path, config={"mime_type": mime_type}
+        )
         file.g_uri = online_file.uri
         file.g_mime_type = online_file.mime_type
-        logger.success(f"File uploaded to Google: {file.name}")
+        logger.success(f"File uploaded to Google: {file.name} as {file.g_mime_type}")
 
     def show_all_files(self):
         files: Any = self.client.files.list()
