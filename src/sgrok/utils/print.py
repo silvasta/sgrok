@@ -41,10 +41,6 @@ class Printer:
     def thunder(self, text, style="thunder"):
         self.title(text, style=style)
 
-    def sub_title(self, text, color="black"):
-        style = f"bold {color} on white"
-        self.title(text, style=style)
-
     def success(self, text) -> None:
         """Centred H2 Success message"""
         self.console.print(

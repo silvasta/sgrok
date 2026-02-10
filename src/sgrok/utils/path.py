@@ -1,4 +1,5 @@
 import functools
+import re
 import shutil
 import tomllib
 from functools import lru_cache
@@ -22,10 +23,10 @@ def recursive_root(path: Path, indicator: str) -> Path | None:
 def recursive_parent(path: Path, indicator: str) -> Path | None:
     """Find root by indicator iterating parent paths upwards"""
     if path.parent.name == indicator:
-        logger.debug(f"{indicator} ok")
+        logger.debug(f"Found {indicator=}")
         return path
     elif path == path.parent:
-        logger.debug(f"{indicator} no")
+        logger.debug(f"Not found {indicator=}")
         return None
     else:
         return recursive_parent(path.parent, indicator)
@@ -36,11 +37,11 @@ def find_project_root(indicator: Path | str = "pyproject.toml") -> Path:
 
     search_result: Path | None = recursive_root(Path.cwd(), str(indicator))
 
-    if search_result:
-        return search_result
-    else:
+    if not search_result:
         print(f"Failed with indicator: {indicator}")
         raise FileNotFoundError("Project root not found!")
+    else:
+        return search_result
 
 
 @lru_cache(maxsize=1)
@@ -67,13 +68,7 @@ def dict_to_sns(data: dict):
 
 def pyproject_path() -> Path:
     """Path to own pyproject.toml file"""
-    return find_project_root() / "pyproject.toml"
-
-
-def pyproject_log_section() -> SimpleNamespace:
-    pyproject: SimpleNamespace = pyproject_sns()
-    tool_project_section: SimpleNamespace = getattr(pyproject.tool, pyproject_name())
-    return tool_project_section.logging
+    return find_project_root(indicator="pyproject.toml") / "pyproject.toml"
 
 
 @lru_cache(maxsize=1)
@@ -83,7 +78,7 @@ def pyproject_toml() -> dict:
 
 
 def pyproject_sns() -> SimpleNamespace:
-    """Load toml file and transform into SimpleNamespace wiht dot acces"""
+    """Load toml file and transform into SimpleNamespace with dot acces"""
     toml: dict = pyproject_toml()
     return dict_to_sns(toml)
 
@@ -92,6 +87,12 @@ def pyproject_name() -> str:
     """Fetches metadata from the [project] section in pyproject.toml"""
     pyproject: SimpleNamespace = pyproject_sns()
     return pyproject.project.name  # INFO: error not catched
+
+
+def pyproject_log_section() -> SimpleNamespace:
+    pyproject: SimpleNamespace = pyproject_sns()
+    tool_project_section: SimpleNamespace = getattr(pyproject.tool, pyproject_name())
+    return tool_project_section.logging
 
 
 class PathGuard:
@@ -182,33 +183,88 @@ class PathGuard:
             counter += 1
 
     @staticmethod
-    def rotate(source: Path, target: Path, reset: bool = True) -> Path:
-        """
-        Moves source to target and handles unique naming collisions.
-        If reset=True, creates an empty file at the original 'src' location.
-        """
+    def find_sequence(base_target: Path) -> list[Path]:
+        """Find all paths of a sequence (base name + auto-incremented versions)
+        returns list, sorted by modification time (newest first)"""
+
+        base = Path(base_target)
+        parent = base.parent
+        if not parent.exists():
+            return []
+
+        stem_esc: str = re.escape(base.stem)
+        #  re.escape to ensure special chars  don't break regex
+        suffix_esc: str = re.escape(base.suffix)
+        # regex matches "stem.suffix" OR "stem_digits.suffix"
+        pattern: re.Pattern[str] = re.compile(rf"^{stem_esc}(_\d+)?{suffix_esc}$")
+
+        sequence: list[Path] = [
+            item for item in parent.iterdir() if pattern.match(item.name)
+        ]
+        sequence.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+
+        return sequence
+
+    @staticmethod
+    def prune(base_target: Path, remaining: int = 5) -> list[Path]:
+        """Remove oldest files/dirs from sequence (name_NUM{.*}) until remaining"""
+
+        candidates = PathGuard.find_sequence(base_target)
+
+        if len(candidates) <= remaining:
+            return []
+
+        to_delete = candidates[remaining:]
+        deleted_paths = []
+
+        for path in to_delete:
+            try:
+                if path.is_dir():
+                    shutil.rmtree(path)
+                    logger.info(f"Pruned old dir: {path.name}")
+                else:
+                    path.unlink()
+                    logger.info(f"Pruned old file: {path.name}")
+                deleted_paths.append(path)
+            except OSError as e:
+                logger.error(f"Failed to prune {path}: {e}")
+
+        return deleted_paths
+
+    @staticmethod
+    def rotate(source: Path, target: Path, reset: bool = False) -> Path:
+        """Moves source (file or dir) to target, handles unique naming collisions,
+        if reset=True, recreates empty file or directory at original 'source' location"""
         source = Path(source)
         target = Path(target)
 
-        if target.is_dir():
-            raise IsADirectoryError(
-                f"PathGuard.rotate expects a file path for 'target', got directory: {target}"
-            )
-        PathGuard._ensure_dir_logic(target.parent)
-
         if not source.exists():
-            raise FileNotFoundError(f"Cannot rotate missing file: {source}")
+            raise FileNotFoundError(f"Cannot rotate missing path: {source}")
+
+        # Store type for reset logic later
+        is_directory = source.is_dir()
+        # Ensure destination parent exists
+        PathGuard._ensure_dir_logic(target.parent)
 
         final_target: Path = PathGuard.unique(target)
 
         shutil.move(str(source), str(final_target))
-        logger.debug(f"Moved {source} -> {final_target}")
-        # TODO: show only like relative path, or make a switch
-        # Something like: local_path: Path = path.relative_to(file_dir)
-        logger.debug(f"Moved {source.name} -> {final_target.name}")
+
+        try:
+            log_src = source.resolve().relative_to(Path.cwd())
+            log_dst = final_target.resolve().relative_to(Path.cwd())
+        except ValueError:
+            log_src = source.name
+            log_dst = final_target.name
+
+        logger.debug(f"Rotated: {log_src} -> {log_dst}")
 
         if reset:
-            source.touch()  # NOTE: change this as not default, but check first all usage
-            logger.debug(f"Reset empty file at: {source}")
+            if is_directory:
+                source.mkdir()
+                logger.debug(f"Recreated empty directory: {source}")
+            else:
+                source.touch()
+                logger.debug(f"Reset empty file: {source}")
 
         return final_target

@@ -115,7 +115,7 @@ class ConfigManager:
         return self.forest_dir / self.forest_file_name if self.forest_dir else None
 
     @property
-    def days_count(self):
+    def day_count(self):
         return str((date.today() - date(2000, 1, 1)).days)
 
     @property
@@ -128,7 +128,7 @@ class ConfigManager:
         return "_".join(
             [
                 name_part
-                for name_part in [self.days_count, topic, characteristic]
+                for name_part in [self.day_count, topic, characteristic]
                 if name_part != ""
             ]
         )
