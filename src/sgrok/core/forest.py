@@ -130,6 +130,10 @@ class Forest(BaseModel):
                 continue
 
             match sort_method:
+                case "simple":
+                    name: str = local_path.name
+                    topic: str = "General"
+                    category: str = "General"
                 case "folder_cat":  # INFO: RODYN, gtc
                     name: str = local_path.name
                     category: str = (

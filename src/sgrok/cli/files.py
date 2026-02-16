@@ -26,7 +26,7 @@ def main_callback(ctx: typer.Context):
 
 @app.command()
 @logger_catch
-def load(ctx: typer.Context, fresh: bool = False, sort="folder_cat"):
+def load(ctx: typer.Context, fresh: bool = False, sort="simple"):
     """Load files from camp folder into file registry"""
     data: DataManager = ctx.obj["data"]
     data.load_files_to_forest(fresh, sort)
