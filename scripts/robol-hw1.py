@@ -14,6 +14,10 @@ from sgrok.utils.log import setup_logging
 from sgrok.utils.print import printer
 
 
+# FOLDER = "networks"
+FOLDER = "transformers"
+
+
 def thunder():
     # Log setup
     quiet = False
@@ -32,22 +36,26 @@ you know how to create and explain a reusable Pytorch setup"""
     logger.info(f"{role=}")
 
     topics: list[str] = [
-        "autograd",
-        "dataloading",
-        "optimizers",
-        "training-basics",
-        "initialization",
+        # "basic-layers",
+        # "normalization",
+        # "mlp-and-residual-networks",
+        # "classification-problem",
+        "transformers"
     ]
-    # base_path = Path.home() / "Coding/python/libraries/torch/core"
-    # TODO: create similar function in DataManager like used in setup below
-    # descriptions: list[Path] = [base_path / f"{topic}.md" for topic in topics]
-    # codes: list[Path] = [base_path / f"{topic}.py" for topic in topics]
-    # TODO: extract automatic file setup
-    # for description, code in zip(descriptions, codes):
-    #     description.touch()
-    #     code.touch()
-    #     printer.print(description)
-    #     printer.print(code)
+    create_files = True
+    create_files = False
+    if create_files:
+        base_path = Path.home() / f"Coding/python/libraries/torch/{FOLDER}"
+        # TODO: create similar function in DataManager like used in setup below
+        descriptions: list[Path] = [base_path / f"{topic}.md" for topic in topics]
+        codes: list[Path] = [base_path / f"{topic}.py" for topic in topics]
+        # TODO: extract automatic file setup
+        for description, code in zip(descriptions, codes):
+            description.touch()
+            code.touch()
+            printer.print(description)
+            printer.print(code)
+        return
 
     categories: list[str] = []
 
@@ -99,10 +107,11 @@ you know how to create and explain a reusable Pytorch setup"""
 def create_prompt(topic: str) -> str:
     # TODO: generalize this in main tool
     # NOTE: use robust loading from DataManager
-    prompt_path: Path = Path.cwd() / "loop-prompt.md"
+    # prompt_path: Path = Path.cwd() / "loop-prompt.md"
+    prompt_path: Path = Path.cwd() / "loop-prompt-task4.md"
     prompt_template = Template(prompt_path.read_text())
 
-    base_path: Path = Path.home() / "Coding/python/libraries/torch/core"
+    base_path: Path = Path.home() / f"Coding/python/libraries/torch/{FOLDER}"
     description: str = (base_path / f"{topic}.md").read_text()
     code: str = (base_path / f"{topic}.py").read_text()
 
