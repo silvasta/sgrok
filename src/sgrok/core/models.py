@@ -66,6 +66,9 @@ class Groks(Models):
     G4FNR = "g4fn"
     G4 = "g4"
     G2 = "g2"
+    G420M = "g420"
+    G420R = "g42r"
+    G420N = "g42n"
 
     @property
     def category_unique(self) -> str:
@@ -82,12 +85,15 @@ class Groks(Models):
             Groks.G4FNR: "grok-4-fast-non-reasoning",
             Groks.G4: "grok-4",
             Groks.G2: "grok-2-image-1212",
+            Groks.G420M: "grok-4.20-multi-agent-experimental-beta-0304",
+            Groks.G420R: "grok-4.20-experimental-beta-0304-reasoning",
+            Groks.G420N: "grok-4.20-experimental-beta-0304-non-reasoning",
         }[self]
 
     @property
     def can_reasoning(self) -> bool:
         """Model has reasoning abilities"""
-        return self not in {Groks.G41FNR, Groks.G4FNR, Groks.G2}
+        return self not in {Groks.G41FNR, Groks.G4FNR, Groks.G2, Groks.G420N}
 
     @property
     def can_image(self) -> bool:
