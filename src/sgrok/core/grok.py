@@ -53,6 +53,16 @@ class Grok(Model):
                 f"{self.model.unique} is answering to previous response",
                 "bold black on yellow",
             )
+        if self.model == Groks.G420M:
+            # REMOVE: hardcoded setup, place in models
+            num_agents_string: str = input("Chose number of agents: ")
+            try:
+                n_agents: int = int(num_agents_string)
+                if not (4 <= n_agents <= 16):
+                    raise ValueError(f"{n_agents=} not in range 4..16")
+                param |= {"agent_count": n_agents}
+            except ValueError:
+                print("Launch pipeline with default=4 agents")
 
         self.chat: Chat = self.client.chat.create(**param)
         logger.debug(f"{param=}")
