@@ -1069,7 +1069,7 @@ wheels = [
 
 [[package]]
 name = "sgrok"
-version = "0.3.0b1"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "boltons" },
